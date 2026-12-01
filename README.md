@@ -284,6 +284,20 @@ docker run -d --name artreo -p 3000:3000 \
 Le volume `/data` contient la base et les images (`DATA_DIR=/data`, `UPLOAD_DIR=/data/uploads`).
 `SEED_ON_BOOT=1` insère les données de démonstration si la base est vide.
 
+### Tunnel Cloudflare (gratuit, immédiat)
+
+Pour montrer l’application ou tester la PWA sur un téléphone sans hébergeur :
+
+```bash
+./scripts/dev-tunnel.sh          # port 3000
+PORT=8080 ./scripts/dev-tunnel.sh
+```
+
+Le script démarre le serveur puis un tunnel Cloudflare rapide, et affiche une URL
+`https://….trycloudflare.com`. L’URL change à chaque lancement et le tunnel s’arrête
+avec le terminal. C’est suffisant pour installer la PWA et tester l’APK, pas pour
+une mise en production durable.
+
 ### Fly.io (CLI déjà configurée)
 
 ```bash
