@@ -1,14 +1,16 @@
 # Déploiement Render — https://render.com/docs/blueprint-spec
 #
-# Un disque persistant est indispensable : la base SQLite et les images
-# envoyées doivent survivre aux redéploiements. Sur Render, le disque
-# implique une offre payante (Starter ou plus).
+# Offre gratuite : pas de disque persistant. La base SQLite et les images
+# vivent dans le conteneur et sont donc réinitialisées à chaque déploiement
+# (les données de démonstration sont réinsérées automatiquement).
+# Pour conserver les comptes et les images, passe à `plan: starter` et
+# ajoute le bloc `disk` commenté plus bas (~7 $/mois).
 
 services:
   - type: web
     name: artreo
     runtime: docker
-    plan: starter
+    plan: free
     region: frankfurt
     healthCheckPath: /
     autoDeploy: true
@@ -21,11 +23,11 @@ services:
         value: /data/uploads
       - key: SITE_URL
         sync: false
-      - key: SEED_PASSWORD
-        sync: false
       - key: SEED_ON_BOOT
         value: "1"
-    disk:
-      name: artreo-data
-      mountPath: /data
-      sizeGB: 1
+      - key: SEED_PASSWORD
+        sync: false
+    # disk:
+    #   name: artreo-data
+    #   mountPath: /data
+    #   sizeGB: 1
