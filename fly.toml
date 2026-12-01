@@ -1,0 +1,53 @@
+# Configuration Fly.io — https://fly.io/docs/reference/configuration/
+#
+#   fly launch --copy-config --no-deploy
+#   fly volumes create artreo_data --size 1 --region cdg
+#   fly secrets set SEED_PASSWORD="un-mot-de-passe-solide"
+#   fly deploy
+#
+# Remplace « app » par le nom réel retourné par `fly launch`, puis mets
+# SITE_URL à jour (https://<app>.fly.dev ou ton domaine).
+
+app = "artreo"
+primary_region = "cdg"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+  DATA_DIR = "/data"
+  UPLOAD_DIR = "/data/uploads"
+  SITE_URL = "https://artreo.fly.dev"
+
+# Base SQLite + images envoyées : sans ce volume, tout disparaît au redéploiement.
+[mounts]
+  source = "artreo_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[checks]
+  [checks.alive]
+    type = "http"
+    port = 3000
+    path = "/"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"

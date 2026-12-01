@@ -271,6 +271,43 @@ artreo.mg {
 }
 ```
 
+### Docker
+
+```bash
+docker build -t artreo .
+docker run -d --name artreo -p 3000:3000 \
+  -v artreo-data:/data \
+  -e SITE_URL=https://artreo.mg \
+  artreo
+```
+
+Le volume `/data` contient la base et les images (`DATA_DIR=/data`, `UPLOAD_DIR=/data/uploads`).
+`SEED_ON_BOOT=1` insère les données de démonstration si la base est vide.
+
+### Fly.io (CLI déjà configurée)
+
+```bash
+fly launch --copy-config --no-deploy
+fly volumes create artreo_data --size 1 --region cdg
+fly secrets set SEED_PASSWORD="un-mot-de-passe-solide"
+fly deploy
+```
+
+Puis mettre `SITE_URL` à jour dans `fly.toml` (ou `fly secrets set SITE_URL=https://ton-domaine`).
+`fly.toml` monte un volume persistant sur `/data` et suspend la machine quand elle est inactive.
+
+### Render
+
+`render.yaml` décrit le service (Docker + disque de 1 Go monté sur `/data`).
+Sur Render, le disque persistant impose une offre payante ; en gratuit, la base serait perdue à chaque déploiement.
+
+```bash
+render login
+render blueprint launch
+```
+
+Renseigner `SITE_URL` et `SEED_PASSWORD` dans le tableau de bord.
+
 ---
 
 ## Sécurité

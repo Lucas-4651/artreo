@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log*
+.git
+.github
+data
+public/uploads
+android
+android-app
+*.apk
+*.aab
+*.keystore
+*.jks
+.env
+.env.*
+README.md

@@ -37,6 +37,16 @@ app.use(
   }),
 );
 
+// Les images envoyées peuvent vivre hors de public/ (disque persistant).
+app.use(
+  '/uploads',
+  express.static(require('./upload').UPLOAD_DIR, {
+    maxAge: '1y',
+    immutable: true,
+    index: false,
+  }),
+);
+
 app.use(mw.ensureCsrf);
 app.use(mw.locals);
 app.use(mw.csrfCheck);
