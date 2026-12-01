@@ -312,15 +312,28 @@ Puis mettre `SITE_URL` à jour dans `fly.toml` (ou `fly secrets set SITE_URL=htt
 
 ### Render
 
-`render.yaml` décrit le service (Docker + disque de 1 Go monté sur `/data`).
-Sur Render, le disque persistant impose une offre payante ; en gratuit, la base serait perdue à chaque déploiement.
+**Déploiement en ligne actuel : <https://artreo.onrender.com>** (offre gratuite, région Francfort).
+
+`render.yaml` décrit le service Docker. Deux modes :
+
+| Mode | Configuration | Données |
+|---|---|---|
+| **Gratuit** (actuel) | `plan: free`, pas de disque | Base et images réinitialisées à chaque déploiement ; les données de démo sont réinsérées au démarrage (`SEED_ON_BOOT=1`) |
+| Persistant | `plan: starter` + bloc `disk` (1 Go sur `/data`) décommentés | Comptes, œuvres et images conservés |
 
 ```bash
 render login
-render blueprint launch
+render blueprint launch      # ou création du service depuis le dashboard
 ```
 
-Renseigner `SITE_URL` et `SEED_PASSWORD` dans le tableau de bord.
+Variables à définir dans le tableau de bord : `SITE_URL`, `SEED_PASSWORD`, `SEED_ON_BOOT=1`,
+`DATA_DIR=/data`, `UPLOAD_DIR=/data/uploads`.
+
+Le service redéploie automatiquement à chaque `git push` sur `main`.
+
+> En gratuit, Render endort le service après ~15 min d'inactivité : la première
+> requête suivante prend 30–60 s. Et **le mot de passe des comptes de démo est celui
+> de `SEED_PASSWORD`** (`Artreo-Lamba-2026` en ligne), pas `artreo2026`.
 
 ---
 
