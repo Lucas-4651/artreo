@@ -1,0 +1,308 @@
+# Art’reo
+
+**La galerie communautaire de l’art malgache.** Une application web mobile-first, bilingue français / malgache, installable comme application (PWA) et empaquetable en APK Android.
+
+Le parti pris visuel — **« Lamba & Terre »** — associe terre cuite, ocre et indigo profond, un grain de raphia, une serif éditoriale (Fraunces) et un grotesque sobre (Instrument Sans). Pas de dégradé violet, pas de carte générique : une galerie qui ressemble à un lieu, pas à un modèle.
+
+---
+
+## Sommaire
+
+- [Fonctionnalités](#fonctionnalités)
+- [Stack](#stack)
+- [Démarrage rapide](#démarrage-rapide)
+- [Comptes de démonstration](#comptes-de-démonstration)
+- [Scripts](#scripts)
+- [Structure du projet](#structure-du-projet)
+- [Application installable (PWA)](#application-installable-pwa)
+- [APK Android](#apk-android)
+- [Déploiement](#déploiement)
+- [Sécurité](#sécurité)
+- [Bilinguisme](#bilinguisme)
+- [Crédits](#crédits)
+
+---
+
+## Fonctionnalités
+
+### Visiteur
+- Parcourir les œuvres, filtrer par catégorie, rechercher (instantané).
+- Voir une œuvre, sa galerie d’images, l’artiste, les commentaires.
+- Créer un compte, se connecter, modifier son profil et son avatar.
+- Ajouter des œuvres aux favoris.
+- Commenter et modifier / supprimer ses commentaires.
+- Contacter un artiste (messagerie interne, boîte de réception et envoyés).
+
+### Artiste
+- Tout ce que fait un visiteur.
+- Tableau de bord : vues, favoris, commentaires, brouillons.
+- Créer, modifier, publier, archiver et supprimer ses œuvres.
+- Téléverser une couverture et jusqu’à 8 images par œuvre (redimensionnées côté navigateur).
+- Choisir l’image de couverture, supprimer des images.
+- Modérer les commentaires reçus sur ses œuvres.
+- Répondre aux messages.
+
+### Administrateur
+- Tableau de bord global.
+- Gérer les utilisateurs : créer, modifier, changer le rôle, activer / suspendre, supprimer.
+- Gérer les œuvres : publier, dépublier, mettre à la une, supprimer.
+- Gérer les catégories (FR / MG, ordre d’affichage).
+- Modérer tous les commentaires.
+
+---
+
+## Stack
+
+| Élément | Choix | Pourquoi |
+|---|---|---|
+| Runtime | Node.js **≥ 22.5** | `node:sqlite` intégré, aucune compilation native |
+| Serveur | Express 5 | Simple, stable, écosystème connu |
+| Vues | EJS (rendu serveur) | SEO, première peinture rapide, peu de JavaScript |
+| Styles | Tailwind CSS 3.4 + composants maison | Design system contrôlé, pas de dépendance runtime |
+| Base | SQLite (`node:sqlite`) | Un seul fichier, sauvegarde facile, zéro service |
+| Auth | scrypt + sessions SQLite + cookie signé | Pas de dépendance externe |
+| Uploads | multer (mémoire) + sniffing magique | Fichiers contrôlés, 8 Mo max |
+| PWA | Service worker maison | Hors ligne, installation, cache maîtrisé |
+| Android | Capacitor + Bubblewrap (TWA) | APK immédiat, Play Store plus tard |
+
+Aucune compilation native : le projet tourne tel quel sur Termux / ARM.
+
+---
+
+## Démarrage rapide
+
+Prérequis : **Node.js 22.5 ou plus** (22.22 recommandé) et npm.
+
+```bash
+npm install
+npm run setup      # polices, icônes, visuels de démo, CSS, base + données
+npm run dev        # http://localhost:3000
+```
+
+`npm run setup` est idempotent : il ne réinsère pas les données si la base est déjà remplie.
+
+Pour repartir de zéro :
+
+```bash
+npm run db:reset
+```
+
+Sur Termux, `npm install` ne compile rien. Si les polices ne se téléchargent pas, `npm run fonts` peut être relancé ; le reste fonctionne avec les polices système en secours.
+
+### Variables d’environnement
+
+Copie `.env.example` en `.env` :
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `SITE_URL` | `http://localhost:3000` | Liens canoniques, sitemap, partages |
+| `PORT` | `3000` | Port HTTP |
+| `HOST` | `0.0.0.0` | Interface d’écoute |
+| `DATA_DIR` | `./data` | Dossier de la base SQLite |
+| `UPLOAD_DIR` | `./public/uploads` | Dossier des images envoyées |
+| `SEED_PASSWORD` | `artreo2026` | Mot de passe des comptes de démo |
+| `TWA_PACKAGE_NAME` | — | Package Android pour `assetlinks.json` |
+| `TWA_SHA256` | — | Empreinte de signature (une ou plusieurs, séparées par des virgules) |
+
+---
+
+## Comptes de démonstration
+
+Mot de passe par défaut : **`artreo2026`** (modifiable avec `SEED_PASSWORD`).
+
+| Rôle | E-mail |
+|---|---|
+| Admin | `admin@artreo.mg` |
+| Artiste | `soa@artreo.mg` |
+| Artiste | `tovo@artreo.mg` |
+| Artiste | `miora@artreo.mg` |
+| Artiste | `faly@artreo.mg` |
+| Visiteur | `hery@artreo.mg` |
+| Visiteur | `nadia@artreo.mg` |
+
+La base de démonstration contient 5 catégories, 17 œuvres (dont 2 brouillons), des commentaires, des favoris et des messages.
+
+---
+
+## Scripts
+
+| Commande | Effet |
+|---|---|
+| `npm run dev` | Serveur en mode watch |
+| `npm start` | Serveur de production |
+| `npm run build:css` | Compile Tailwind vers `public/css/app.css` |
+| `npm run dev:css` | Tailwind en watch |
+| `npm run db:seed` | Insère les données de démo si la base est vide |
+| `npm run db:reset` | Efface et réinsère les données de démo |
+| `npm run icons` | Génère les icônes PWA (PNG, sans dépendance) |
+| `npm run art` | Génère les 18 visuels SVG de démonstration |
+| `npm run fonts` | Télécharge et auto-héberge les polices |
+| `npm run check` | Vérifie la syntaxe de tous les fichiers JS |
+| `npm run setup` | Tout installer : fonts + icons + art + CSS + données |
+
+---
+
+## Structure du projet
+
+```
+.
+├── server.js                 # point d’entrée HTTP
+├── src/
+│   ├── app.js                # Express, middlewares, erreurs
+│   ├── schema.sql            # schéma SQLite
+│   ├── db.js                 # adaptateur node:sqlite
+│   ├── auth.js               # scrypt, sessions, cookies
+│   ├── middleware.js         # sécurité, i18n, CSRF, rôles, locals
+│   ├── i18n.js               # dictionnaire FR / MG
+│   ├── data.js               # requêtes métier
+│   ├── upload.js             # multer + validation d’images
+│   ├── icons.js              # icônes SVG inline
+│   ├── seed.js               # données de démonstration
+│   ├── input.css             # Tailwind + composants
+│   └── routes/               # public, auth, api, visitor, artist, admin
+├── views/
+│   ├── partials/             # head, nav, footer, cartes, pagination
+│   └── pages/                # pages publiques + espaces par rôle
+├── public/
+│   ├── css/                  # app.css compilé + fonts.css
+│   ├── fonts/                # woff2 auto-hébergés
+│   ├── icons/                # icônes PWA
+│   ├── art/                  # visuels de démonstration
+│   ├── js/app.js             # comportements (aucun script inline)
+│   ├── sw.js                 # service worker
+│   ├── manifest.webmanifest  # manifeste PWA
+│   └── uploads/              # images utilisateurs (ignoré par git)
+├── scripts/                  # générateurs (icônes, art, polices, Android)
+└── .github/workflows/        # APK Capacitor + TWA Bubblewrap
+```
+
+---
+
+## Application installable (PWA)
+
+- Manifeste : `public/manifest.webmanifest` (standalone, icônes 192/512/maskable, raccourcis).
+- Service worker : `public/sw.js`.
+  - Navigations : réseau d’abord, cache ensuite, page `/hors-ligne` en secours.
+  - Assets (`/css`, `/js`, `/fonts`, `/icons`, `/art`, `/uploads`) : stale-while-revalidate.
+  - API : jamais mise en cache.
+  - Pages privées (`Cache-Control: private, no-store`) : jamais mises en cache.
+- Bandeau d’installation discret, avec instructions iOS.
+- Badge « Hors ligne » piloté par `online` / `offline`.
+
+Le service worker ne s’enregistre qu’en HTTPS ou sur `localhost`.
+
+---
+
+## APK Android
+
+Deux workflows GitHub Actions sont fournis. Les deux se lancent manuellement (`workflow_dispatch`) ou sur un tag `v*`.
+
+### 1. Capacitor — APK immédiat
+
+`.github/workflows/android-capacitor.yml`
+
+L’application Android charge l’URL publique d’Art’reo (pas de site embarqué à reconstruire). Lance le workflow avec `server_url` (HTTPS) et récupère l’artefact `artreo-capacitor-apk`.
+
+- Sans secrets : APK **debug**, installable directement.
+- Avec les secrets de signature : APK **release** signé.
+
+Secrets optionnels :
+
+| Secret | Contenu |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Keystore encodé en base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Mot de passe du keystore |
+| `ANDROID_KEY_ALIAS` | Alias de la clé |
+| `ANDROID_KEY_PASSWORD` | Mot de passe de la clé |
+
+Créer une clé :
+
+```bash
+keytool -genkey -v -keystore artreo.keystore -alias artreo \
+  -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 artreo.keystore > artreo.keystore.b64
+```
+
+### 2. TWA / Bubblewrap — prêt pour le Play Store
+
+`.github/workflows/android-twa.yml`
+
+Construit un APK et un AAB signés à partir du site déployé. Prérequis : un domaine HTTPS et les secrets suivants.
+
+| Secret | Contenu |
+|---|---|
+| `TWA_KEYSTORE_BASE64` | Keystore encodé en base64 |
+| `TWA_KEYSTORE_PASSWORD` | Mot de passe du keystore |
+| `TWA_KEY_PASSWORD` | Mot de passe de la clé |
+
+Variable de dépôt optionnelle : `TWA_PACKAGE_NAME` (défaut `mg.artreo.app`).
+
+Après le build, le workflow affiche l’empreinte SHA-256 dans le résumé. Renseigne-la côté serveur :
+
+```bash
+TWA_PACKAGE_NAME=mg.artreo.app
+TWA_SHA256=AA:BB:CC:...
+```
+
+`/.well-known/assetlinks.json` est alors servi automatiquement, ce qui supprime la barre d’URL du navigateur dans l’application.
+
+> Un APK Capacitor charge une URL distante : il nécessite une connexion. C’est le compromis pour garder un seul code et des mises à jour instantanées. Le TWA offre la même chose avec l’avantage Play Store.
+
+---
+
+## Déploiement
+
+1. **HTTPS obligatoire** (PWA, cookies `Secure`, service worker). Un reverse proxy Caddy / Nginx convient.
+2. **Disque persistant** pour `DATA_DIR` et `UPLOAD_DIR`. Sans cela, la base et les images disparaissent à chaque redéploiement.
+3. Renseigner `SITE_URL` avec l’URL publique.
+4. Lancer `npm ci && npm run build:css` puis `npm start`.
+5. Sauvegarder `data/artreo.db` (et `-wal` / `-shm`) ainsi que `public/uploads`.
+
+Exemple de `Caddyfile` :
+
+```
+artreo.mg {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:3000
+}
+```
+
+---
+
+## Sécurité
+
+- Mots de passe : **scrypt** (`node:crypto`), sel aléatoire, comparaison à temps constant.
+- Sessions : jeton aléatoire 32 octets, stocké **haché** (SHA-256) en base, cookie `HttpOnly` + `SameSite=Lax` + `Secure` en HTTPS, expiration 30 jours.
+- CSRF : double-submit cookie (`artreo_csrf`) + champ `_csrf` ou en-tête `X-CSRF-Token`. Les formulaires multipart sont vérifiés après multer.
+- Cap CSP strict : `script-src 'self'`, aucun script inline. Les données passent par des attributs `data-*`.
+- En-têtes : `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
+- Uploads : 8 Mo max, types autorisés (JPEG, PNG, WebP, AVIF), vérification des octets magiques, noms générés.
+- Rate limiting sur connexion, inscription, commentaires, messages et actions admin.
+- Rôles vérifiés côté serveur ; les pages privées ne sont jamais mises en cache.
+
+Avant une mise en production : changer `SEED_PASSWORD`, supprimer ou désactiver les comptes de démo, sauvegarder la base, vérifier `SITE_URL`.
+
+---
+
+## Bilinguisme
+
+- Dictionnaire unique dans `src/i18n.js` (FR + MG), 340+ clés.
+- Langue stockée dans le cookie `artreo_lang`, commutateur dans la navigation (`POST /lang`).
+- Contenu éditorial : colonnes `*_mg` optionnelles avec repli automatique sur le français (`pick(row, 'title', lang)`).
+- Les dates et montants sont formatés côté serveur (`Intl`), les libellés JS passent par des attributs `data-*` localisés.
+
+---
+
+## Crédits
+
+- Les 18 visuels de démonstration sont générés procéduralement (`scripts/make-artworks.mjs`) : compositions abstraites inspirées du lamba, des marchés, des dunes et de la céramique malgache. Aucun visuel sous licence tierce.
+- Polices : **Fraunces** et **Instrument Sans** (SIL Open Font License), auto-hébergées.
+- Icônes : tracés SVG maison (`src/icons.js`, `scripts/make-icons.mjs`).
+
+---
+
+Fait pour la communauté artistique malgache — **Miarahaba ny zavakanto.**

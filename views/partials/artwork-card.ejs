@@ -1,0 +1,34 @@
+<%
+  const i = typeof index !== 'undefined' ? index : 0;
+  const title = pick(work, 'title', lang);
+  const catName = lang === 'mg' ? work.category_mg : work.category_fr;
+  const isFav = typeof favIds !== 'undefined' && favIds.has(work.id);
+%>
+<article class="work reveal" style="--i: <%= i %>">
+  <a class="work-frame" href="/oeuvres/<%= work.slug %>" aria-label="<%= title %> — <%= work.artist_name %>">
+    <span class="work-index" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></span>
+    <% if (work.cover) { %>
+      <img class="work-img" src="<%= work.cover %>" alt="<%= title %>" width="640" height="800" loading="lazy" decoding="async">
+    <% } else { %>
+      <span class="work-img grid place-items-center text-ink-soft/50" aria-hidden="true"><%- icon('image', 'w-10 h-10') %></span>
+    <% } %>
+  </a>
+
+  <% if (user) { %>
+    <button type="button" class="fav-btn <%= isFav ? 'is-on' : '' %>" data-fav="<%= work.id %>" aria-pressed="<%= isFav %>" aria-label="<%= isFav ? t('work.favorited') : t('work.favorite') %>">
+      <%- icon('heart') %>
+    </button>
+  <% } %>
+
+  <div class="mt-3 flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h3 class="work-title"><a href="/oeuvres/<%= work.slug %>"><%= title %></a></h3>
+      <p class="work-artist mt-1">
+        <%= t('works.by') %>
+        <a class="underline decoration-ink/25 underline-offset-2 hover:text-terracotta" href="/artistes/<%= work.artist_id %>"><%= work.artist_name %></a>
+      </p>
+    </div>
+    <span class="work-price whitespace-nowrap"><%= money(work.price) || t('works.priceOnRequest') %></span>
+  </div>
+  <p class="work-spec mt-1.5"><%= catName || t('works.all') %><% if (work.medium) { %> · <%= pick(work, 'medium', lang) %><% } %></p>
+</article>

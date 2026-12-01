@@ -1,0 +1,35 @@
+<%
+  const links = user.role === 'admin'
+    ? [
+        { href: '/admin', label: t('dash.overview'), key: 'overview', icon: 'layers' },
+        { href: '/admin/utilisateurs', label: t('dash.users'), key: 'users', icon: 'users' },
+        { href: '/admin/oeuvres', label: t('admin.works'), key: 'works', icon: 'grid' },
+        { href: '/admin/categories', label: t('dash.categories'), key: 'categories', icon: 'tag' },
+        { href: '/admin/commentaires', label: t('dash.moderation'), key: 'comments', icon: 'message' },
+        { href: '/moi/profil', label: t('dash.myProfile'), key: 'profile', icon: 'user' },
+      ]
+    : user.role === 'artist'
+      ? [
+          { href: '/atelier', label: t('dash.overview'), key: 'overview', icon: 'layers' },
+          { href: '/atelier/oeuvres', label: t('dash.myWorks'), key: 'works', icon: 'grid' },
+          { href: '/atelier/commentaires', label: t('dash.moderation'), key: 'comments', icon: 'message' },
+          { href: '/messages', label: t('dash.messages'), key: 'messages', icon: 'mail' },
+          { href: '/moi/profil', label: t('dash.myProfile'), key: 'profile', icon: 'user' },
+        ]
+      : [
+          { href: '/moi', label: t('dash.overview'), key: 'overview', icon: 'layers' },
+          { href: '/moi/favoris', label: t('dash.myFavorites'), key: 'favorites', icon: 'heart' },
+          { href: '/moi/commentaires', label: t('dash.myComments'), key: 'comments', icon: 'message' },
+          { href: '/messages', label: t('dash.messages'), key: 'messages', icon: 'mail' },
+          { href: '/moi/profil', label: t('dash.myProfile'), key: 'profile', icon: 'user' },
+        ];
+%>
+<nav class="dash-nav" aria-label="<%= t('nav.account') %>">
+  <% links.forEach(function (link) { %>
+    <a href="<%= link.href %>" <%= section === link.key ? 'aria-current="page"' : '' %>>
+      <%- icon(link.icon) %>
+      <span><%= link.label %></span>
+      <% if (link.key === 'messages' && unread > 0) { %><span class="pill-count"><%= unread %></span><% } %>
+    </a>
+  <% }) %>
+</nav>

@@ -1,0 +1,110 @@
+<%- include('../partials/head') %>
+<%- include('../partials/nav') %>
+
+<main id="main">
+  <section class="pt-10 pb-6 sm:pt-16">
+    <div class="wrap">
+      <p class="eyebrow"><%= t('home.manifesto') %> · Art’reo</p>
+      <h1 class="mt-4 max-w-[18ch] font-display text-[clamp(2.8rem,10vw,7rem)] leading-[0.88] tracking-[-0.045em]">
+        <%= t('home.manifestoTitle') %>
+      </h1>
+      <p class="mt-6 max-w-[54ch] text-[clamp(1rem,2.4vw,1.2rem)] leading-relaxed text-ink-soft"><%= t('home.manifestoBody') %></p>
+
+      <div class="mt-10 grid max-w-2xl grid-cols-2 gap-6 sm:grid-cols-4">
+        <div class="stat"><p class="stat-num"><%= stats.works %></p><p class="stat-label"><%= t('home.statsWorks') %></p></div>
+        <div class="stat"><p class="stat-num"><%= stats.artists %></p><p class="stat-label"><%= t('home.statsArtists') %></p></div>
+        <div class="stat"><p class="stat-num"><%= stats.views %></p><p class="stat-label"><%= t('home.statsViews') %></p></div>
+        <div class="stat"><p class="stat-num"><%= stats.cities %></p><p class="stat-label"><%= t('home.statsCities') %></p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section bg-indigo text-bone weave" id="manifeste">
+    <div class="wrap">
+      <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div>
+          <p class="eyebrow eyebrow--light">01 — <%= t('home.manifesto') %></p>
+          <h2 class="mt-4 font-display text-[clamp(2rem,5.5vw,3.6rem)] leading-[0.95] tracking-[-0.035em] text-bone">
+            <%= t('home.manifestoPoint1') %>
+          </h2>
+        </div>
+        <ul class="border-t border-bone/20">
+          <% [t('home.manifestoPoint1'), t('home.manifestoPoint2'), t('home.manifestoPoint3')].forEach(function (point, i) { %>
+            <li class="flex items-start gap-5 border-b border-bone/20 py-5">
+              <span class="font-display text-sm text-ochre"><%= String(i + 1).padStart(2, '0') %></span>
+              <span class="text-[clamp(0.95rem,2.2vw,1.1rem)] leading-relaxed text-bone/85"><%= point %></span>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <p class="section-index"><strong>02</strong> <%= t('nav.menu') %></p>
+      <h2 class="section-title mt-2"><%= t('home.communityTitle') %></h2>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-3">
+        <article class="panel panel--pad">
+          <span class="inline-flex h-11 w-11 items-center justify-center border border-ink/20 text-terracotta"><%- icon('eye') %></span>
+          <h3 class="mt-4 font-display text-xl"><%= t('auth.asVisitor') %></h3>
+          <p class="mt-2 text-sm leading-relaxed text-ink-soft"><%= t('home.communityBody') %></p>
+          <a class="link-arrow mt-5" href="/rejoindre"><%= t('nav.register') %> <%- icon('arrowRight') %></a>
+        </article>
+
+        <article class="panel panel--pad">
+          <span class="inline-flex h-11 w-11 items-center justify-center border border-ink/20 text-terracotta"><%- icon('camera') %></span>
+          <h3 class="mt-4 font-display text-xl"><%= t('auth.asArtist') %></h3>
+          <p class="mt-2 text-sm leading-relaxed text-ink-soft"><%= t('home.joinBody') %></p>
+          <a class="link-arrow mt-5" href="/rejoindre"><%= t('home.joinCta') %> <%- icon('arrowRight') %></a>
+        </article>
+
+        <article class="panel panel--pad">
+          <span class="inline-flex h-11 w-11 items-center justify-center border border-ink/20 text-terracotta"><%- icon('users') %></span>
+          <h3 class="mt-4 font-display text-xl"><%= t('nav.artists') %></h3>
+          <p class="mt-2 text-sm leading-relaxed text-ink-soft"><%= t('home.artistsLede') %></p>
+          <a class="link-arrow mt-5" href="/artistes"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section !pt-0" id="contact">
+    <div class="wrap">
+      <div class="relative overflow-hidden bg-terracotta px-6 py-12 text-bone sm:px-10 sm:py-16">
+        <div class="absolute inset-0 weave opacity-70" aria-hidden="true"></div>
+        <div class="relative grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+          <div>
+            <p class="eyebrow eyebrow--light"><%= t('misc.contact') %></p>
+            <h2 class="mt-3 font-display text-[clamp(2rem,5.5vw,3.6rem)] leading-[0.95] tracking-[-0.03em] text-bone">
+              <%= t('misc.footerTagline') %>
+            </h2>
+            <p class="mt-4 max-w-[46ch] text-sm leading-relaxed text-bone/80"><%= t('home.lede') %></p>
+          </div>
+          <div class="flex flex-col gap-3 lg:items-end">
+            <a class="btn btn--light" href="mailto:hello@artreo.mg"><%- icon('mail') %> hello@artreo.mg</a>
+            <a class="btn btn--light !border-bone/40" href="/rejoindre"><%= t('home.joinCta') %> <%- icon('arrowRight') %></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-10 grid gap-8 border-t border-ink/15 pt-8 sm:grid-cols-3">
+        <div>
+          <p class="eyebrow"><%= t('misc.madeIn') %></p>
+          <p class="mt-2 text-sm text-ink-soft"><%= t('misc.footerRights') %></p>
+        </div>
+        <div>
+          <p class="eyebrow"><%= t('nav.language') %></p>
+          <p class="mt-2 text-sm text-ink-soft">Malagasy · Français</p>
+        </div>
+        <div>
+          <p class="eyebrow"><%= t('nav.install') %></p>
+          <p class="mt-2 text-sm text-ink-soft"><%= t('misc.installBody') %></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

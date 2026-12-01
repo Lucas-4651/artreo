@@ -1,0 +1,96 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.adminSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.overview') %></h1>
+        </div>
+        <a class="btn btn--sm" href="/"><%- icon('eye') %> <%= t('dash.backSite') %></a>
+      </header>
+
+      <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-4">
+        <div class="stat-card"><p class="n"><%= stats.works %></p><p class="l"><%= t('home.statsWorks') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.artists %></p><p class="l"><%= t('home.statsArtists') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.users %></p><p class="l"><%= t('admin.statsUsers') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.views %></p><p class="l"><%= t('home.statsViews') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.comments %></p><p class="l"><%= t('admin.statsComments') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.favorites %></p><p class="l"><%= t('admin.statsFavorites') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.messages %></p><p class="l"><%= t('admin.statsMessages') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.cities %></p><p class="l"><%= t('home.statsCities') %></p></div>
+      </div>
+
+      <section class="mt-10 grid gap-8 lg:grid-cols-2">
+        <div>
+          <div class="flex items-end justify-between gap-3">
+            <h2 class="font-display text-2xl"><%= t('admin.recentUsers') %></h2>
+            <a class="link-arrow" href="/admin/utilisateurs"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+          </div>
+          <div class="panel mt-3 divide-y divide-ink/10">
+            <% recentUsers.forEach(function (item) { %>
+              <a class="list-row group" href="/admin/utilisateurs/<%= item.id %>">
+                <img class="avatar avatar--sm flex-none" src="/avatar/<%= item.id %>" alt="" width="30" height="30" loading="lazy">
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-semibold group-hover:text-terracotta"><%= item.name %></span>
+                  <span class="block truncate text-xs text-ink-soft"><%= item.email %></span>
+                </span>
+                <span class="badge badge--<%= item.status %>"><%= item.role %></span>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-end justify-between gap-3">
+            <h2 class="font-display text-2xl"><%= t('admin.recentWorks') %></h2>
+            <a class="link-arrow" href="/admin/oeuvres"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+          </div>
+          <div class="panel mt-3 divide-y divide-ink/10">
+            <% recentWorks.forEach(function (work) { %>
+              <a class="list-row group" href="/admin/oeuvres?q=<%= encodeURIComponent(work.title) %>">
+                <span class="h-10 w-10 flex-none overflow-hidden border border-ink/15 bg-paper-deep">
+                  <% if (work.cover) { %><img class="h-full w-full object-cover" src="<%= work.cover %>" alt="" loading="lazy"><% } %>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-semibold group-hover:text-terracotta"><%= work.title %></span>
+                  <span class="block truncate text-xs text-ink-soft"><%= work.artist_name %></span>
+                </span>
+                <span class="badge badge--<%= work.status %>"><%= work.status %></span>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-10">
+        <div class="flex items-end justify-between gap-3">
+          <h2 class="font-display text-2xl"><%= t('admin.recentComments') %></h2>
+          <a class="link-arrow" href="/admin/commentaires"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        </div>
+        <div class="panel mt-3 divide-y divide-ink/10">
+          <% recentComments.forEach(function (comment) { %>
+            <div class="list-row">
+              <img class="avatar avatar--sm flex-none" src="/avatar/<%= comment.user_id %>" alt="" width="30" height="30" loading="lazy">
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-baseline gap-2">
+                  <span class="text-sm font-semibold"><%= comment.user_name %></span>
+                  <span class="comment-time"><%= timeAgo(comment.created_at, lang) %></span>
+                  <% if (comment.status === 'hidden') { %><span class="badge badge--hidden"><%= t('flash.hidden') %></span><% } %>
+                </span>
+                <span class="mt-0.5 block truncate text-xs text-ink-soft"><%= truncate(comment.body, 130) %></span>
+                <a class="mt-1 inline-block text-[0.6875rem] uppercase tracking-label text-terracotta hover:underline" href="/oeuvres/<%= comment.artwork_slug %>#commentaires"><%= comment.artwork_title %></a>
+              </span>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

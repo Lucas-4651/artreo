@@ -1,0 +1,225 @@
+<%
+  const isEdit = mode === 'edit';
+  const action = isEdit ? `/atelier/oeuvres/${work.id}` : '/atelier/oeuvres';
+  const statusValue = values.status || 'draft';
+  const val = (key) => (values[key] === null || values[key] === undefined ? '' : values[key]);
+%>
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <a class="link-arrow" href="/atelier/oeuvres"><%- icon('arrowLeft') %> <%= t('dash.myWorks') %></a>
+
+      <header class="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.artistSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= isEdit ? t('form.edit') : t('dash.newWork') %></h1>
+        </div>
+        <% if (isEdit) { %>
+          <div class="flex flex-wrap gap-2">
+            <% if (work.status === 'published') { %>
+              <a class="btn btn--sm" href="/oeuvres/<%= work.slug %>"><%- icon('eye') %> <%= t('works.view') %></a>
+            <% } %>
+            <span class="badge badge--<%= work.status %>"><%= t(`form.${work.status === 'published' ? 'publishedLabel' : work.status === 'draft' ? 'draft' : 'archived'}`) %></span>
+          </div>
+        <% } %>
+      </header>
+
+      <form class="mt-6 grid gap-6" method="post" action="<%= action %>" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+        <section class="form-grid">
+          <label class="field">
+            <span class="field-label"><%= t('form.title') %> <span class="req">*</span></span>
+            <input class="input" type="text" name="title" value="<%= val('title') %>" minlength="2" maxlength="140" required
+                   <%= errors.title ? 'aria-invalid="true"' : '' %>>
+            <% if (errors.title) { %><span class="field-error"><%= errors.title %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.titleMg') %></span>
+            <input class="input" type="text" name="title_mg" value="<%= val('title_mg') %>" maxlength="140" lang="mg">
+            <% if (errors.title_mg) { %><span class="field-error"><%= errors.title_mg %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.category') %></span>
+            <select class="select" name="category_id">
+              <option value=""><%= t('works.all') %></option>
+              <% categories.forEach(function (cat) { %>
+                <option value="<%= cat.id %>" <%= String(values.category_id) === String(cat.id) ? 'selected' : '' %>><%= pick(cat, 'name', lang) %></option>
+              <% }) %>
+            </select>
+            <% if (errors.category_id) { %><span class="field-error"><%= errors.category_id %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.year') %></span>
+            <input class="input" type="number" name="year" value="<%= val('year') %>" min="1800" max="2100" inputmode="numeric" placeholder="2026">
+            <% if (errors.year) { %><span class="field-error"><%= errors.year %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.medium') %></span>
+            <input class="input" type="text" name="medium" value="<%= val('medium') %>" maxlength="120" placeholder="Huile sur toile">
+            <% if (errors.medium) { %><span class="field-error"><%= errors.medium %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.medium') %> — Malagasy</span>
+            <input class="input" type="text" name="medium_mg" value="<%= val('medium_mg') %>" maxlength="120" lang="mg">
+            <% if (errors.medium_mg) { %><span class="field-error"><%= errors.medium_mg %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.dimensions') %></span>
+            <input class="input" type="text" name="dimensions" value="<%= val('dimensions') %>" maxlength="80" placeholder="80 × 60 cm">
+            <% if (errors.dimensions) { %><span class="field-error"><%= errors.dimensions %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.price') %></span>
+            <input class="input" type="number" name="price" value="<%= val('price') %>" min="0" step="1000" inputmode="numeric">
+            <span class="field-hint"><%= t('form.priceHint') %></span>
+            <% if (errors.price) { %><span class="field-error"><%= errors.price %></span><% } %>
+          </label>
+
+          <label class="field span-2">
+            <span class="field-label"><%= t('form.description') %></span>
+            <textarea class="textarea" name="description" rows="6" maxlength="4000"><%= val('description') %></textarea>
+            <% if (errors.description) { %><span class="field-error"><%= errors.description %></span><% } %>
+          </label>
+
+          <label class="field span-2">
+            <span class="field-label"><%= t('form.descriptionMg') %></span>
+            <textarea class="textarea" name="description_mg" rows="6" maxlength="4000" lang="mg"><%= val('description_mg') %></textarea>
+            <% if (errors.description_mg) { %><span class="field-error"><%= errors.description_mg %></span><% } %>
+          </label>
+        </section>
+
+        <section class="grid gap-4 sm:grid-cols-2">
+          <div class="panel panel--pad">
+            <p class="field-label"><%= t('form.cover') %></p>
+            <% if (isEdit && work.cover) { %>
+              <img class="mt-2 aspect-[4/3] w-full border border-ink/15 object-cover" src="<%= work.cover %>" alt="">
+              <p class="field-hint mt-2"><%= t('form.leaveEmpty') %></p>
+            <% } %>
+            <div class="dropzone mt-2">
+              <%- icon('upload', 'mx-auto w-6 h-6 text-terracotta') %>
+              <p class="mt-2 text-xs text-ink-soft"><%= t('form.cover') %></p>
+              <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" data-resize>
+            </div>
+          </div>
+
+          <div class="panel panel--pad">
+            <p class="field-label"><%= t('form.status') %></p>
+            <div class="mt-3 grid gap-2">
+              <label class="radio-card">
+                <input type="radio" name="status" value="draft" <%= statusValue === 'draft' ? 'checked' : '' %>>
+                <span>
+                  <span class="block text-sm font-semibold"><%= t('form.draft') %></span>
+                  <span class="mt-0.5 block text-xs text-ink-soft"><%= t('dash.drafts') %></span>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="status" value="published" <%= statusValue === 'published' ? 'checked' : '' %>>
+                <span>
+                  <span class="block text-sm font-semibold"><%= t('form.publishedLabel') %></span>
+                  <span class="mt-0.5 block text-xs text-ink-soft"><%= t('dash.published') %></span>
+                </span>
+              </label>
+            </div>
+            <% if (statusValue === 'archived') { %>
+              <p class="alert mt-3"><%- icon('archive') %> <span><%= t('form.archived') %></span></p>
+            <% } %>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap gap-3">
+          <button class="btn btn--primary" type="submit"><%- icon('check') %> <%= isEdit ? t('form.save') : t('form.create') %></button>
+          <a class="btn" href="/atelier/oeuvres"><%= t('form.cancel') %></a>
+        </div>
+      </form>
+
+      <% if (isEdit) { %>
+        <section class="mt-10 border-t border-ink/15 pt-8">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p class="eyebrow"><%= t('form.images') %></p>
+              <h2 class="mt-1 font-display text-2xl"><%= images.length %></h2>
+            </div>
+            <form class="flex flex-wrap items-center gap-2" method="post" action="/atelier/oeuvres/<%= work.id %>/images" enctype="multipart/form-data">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <label class="btn btn--sm cursor-pointer">
+                <%- icon('upload') %> <span><%= t('form.addImages') %></span>
+                <input class="sr-only" type="file" name="images" accept="image/jpeg,image/png,image/webp,image/avif" multiple data-resize>
+              </label>
+              <button class="btn btn--sm btn--primary" type="submit"><%= t('form.save') %></button>
+            </form>
+          </div>
+          <p class="field-hint mt-2"><%= t('form.imagesHint') %></p>
+
+          <% if (images.length) { %>
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <% images.forEach(function (image) { %>
+                <figure class="border border-ink/15 bg-bone p-1.5">
+                  <img class="aspect-square w-full object-cover" src="<%= image.path %>" alt="" loading="lazy">
+                  <figcaption class="mt-2 grid gap-1.5">
+                    <% if (work.cover === image.path) { %>
+                      <span class="badge badge--published justify-center"><%- icon('star', 'w-3 h-3') %> <%= t('form.setCover') %></span>
+                    <% } else { %>
+                      <form method="post" action="/atelier/images/<%= image.id %>/couverture">
+                        <input type="hidden" name="_csrf" value="<%= csrf %>">
+                        <button class="btn btn--sm w-full" type="submit"><%- icon('star') %> <%= t('form.setCover') %></button>
+                      </form>
+                    <% } %>
+                    <form method="post" action="/atelier/images/<%= image.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn btn--sm w-full !border-terracotta/40 !text-terracotta-deep" type="submit"><%- icon('trash') %> <%= t('form.removeImage') %></button>
+                    </form>
+                  </figcaption>
+                </figure>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <p class="panel panel--pad mt-4 text-sm text-ink-soft"><%= t('form.imagesHint') %></p>
+          <% } %>
+        </section>
+
+        <section class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-ink/15 pt-6">
+          <div class="flex flex-wrap gap-2">
+            <% if (work.status !== 'published') { %>
+              <form method="post" action="/atelier/oeuvres/<%= work.id %>/statut">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="action" value="publish">
+                <button class="btn btn--sm" type="submit"><%- icon('check') %> <%= t('form.publish') %></button>
+              </form>
+            <% } else { %>
+              <form method="post" action="/atelier/oeuvres/<%= work.id %>/statut">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="action" value="draft">
+                <button class="btn btn--sm" type="submit"><%- icon('eyeOff') %> <%= t('form.unpublish') %></button>
+              </form>
+            <% } %>
+            <form method="post" action="/atelier/oeuvres/<%= work.id %>/statut">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="action" value="archive">
+              <button class="btn btn--sm" type="submit"><%- icon('archive') %> <%= t('form.archive') %></button>
+            </form>
+          </div>
+
+          <form method="post" action="/atelier/oeuvres/<%= work.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn--sm !border-terracotta !text-terracotta-deep" type="submit"><%- icon('trash') %> <%= t('form.delete') %></button>
+          </form>
+        </section>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

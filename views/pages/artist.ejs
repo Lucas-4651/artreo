@@ -1,0 +1,159 @@
+<%
+  const bio = pick(artist, 'bio', lang);
+  const since = formatDate(artist.created_at, lang);
+  const link = (value) => {
+    if (!value) return '';
+    return /^https?:\/\//i.test(value) ? value : `https://${value.replace(/^\/+/, '')}`;
+  };
+  const instagram = artist.instagram
+    ? (/^https?:\/\//i.test(artist.instagram) ? artist.instagram : `https://instagram.com/${artist.instagram.replace(/^@/, '')}`)
+    : '';
+  const isSelf = user && user.id === artist.id;
+%>
+<%- include('../partials/head', { ogImage: artist.cover || artist.avatar }) %>
+<%- include('../partials/nav') %>
+
+<main id="main">
+  <div class="relative">
+    <div class="h-[clamp(160px,28vw,320px)] overflow-hidden bg-indigo-deep">
+      <% if (artist.cover) { %>
+        <img class="h-full w-full object-cover" src="<%= artist.cover %>" alt="" fetchpriority="high">
+      <% } else { %>
+        <div class="weave h-full w-full" aria-hidden="true"></div>
+      <% } %>
+    </div>
+    <div class="wrap">
+      <div class="-mt-12 flex flex-wrap items-end justify-between gap-5 sm:-mt-16">
+        <div class="flex items-end gap-4">
+          <img class="avatar avatar--xl ring-4 ring-paper" src="/avatar/<%= artist.id %>" alt="" width="132" height="132">
+          <div class="pb-1">
+            <p class="eyebrow"><%= t('nav.artists') %></p>
+            <h1 class="mt-1 font-display text-[clamp(2rem,7vw,3.6rem)] leading-[0.94] tracking-[-0.035em]"><%= artist.name %></h1>
+            <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
+              <span class="inline-flex items-center gap-1.5"><%- icon('mapPin', 'w-3.5 h-3.5') %> <%= artist.city || 'Madagascar' %></span>
+              <span class="inline-flex items-center gap-1.5"><%- icon('clock', 'w-3.5 h-3.5') %> <%= t('artist.since', { date: since }) %></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pb-1">
+          <% if (isSelf) { %>
+            <a class="btn btn--primary btn--sm" href="/atelier"><%- icon('settings') %> <%= t('dash.artistSpace') %></a>
+          <% } else if (user) { %>
+            <a class="btn btn--primary btn--sm" href="#contact"><%- icon('mail') %> <%= t('artist.contact') %></a>
+          <% } else { %>
+            <a class="btn btn--primary btn--sm" href="/connexion?next=<%= encodeURIComponent(currentUrl) %>"><%- icon('mail') %> <%= t('artist.contact') %></a>
+          <% } %>
+          <button type="button" class="btn btn--sm" data-share data-url="<%= site.url %><%= currentUrl %>" data-title="<%= artist.name %>">
+            <%- icon('share') %> <span data-share-label><%= t('work.share') %></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap pt-10 pb-4">
+    <div class="grid gap-10 lg:grid-cols-[1fr_320px] lg:gap-16">
+      <div>
+        <p class="eyebrow"><%= t('artist.about') %></p>
+        <% if (bio) { %>
+          <p class="prose-art mt-3 max-w-prose"><%= bio %></p>
+        <% } else { %>
+          <p class="mt-3 text-sm text-ink-soft"><%= t('artist.noWorks') %></p>
+        <% } %>
+      </div>
+
+      <aside class="panel panel--pad h-fit">
+        <dl class="space-y-0">
+          <div class="spec-row"><dt><%= t('home.statsWorks') %></dt><dd class="num"><%= artist.works %></dd></div>
+          <div class="spec-row"><dt><%= t('home.statsViews') %></dt><dd class="num"><%= artist.views %></dd></div>
+          <div class="spec-row !border-b-0"><dt><%= t('artist.joined') %></dt><dd><%= since %></dd></div>
+        </dl>
+
+        <% if (artist.website || instagram || artist.facebook) { %>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-ink/12 pt-4">
+            <% if (artist.website) { %>
+              <a class="chip" href="<%= link(artist.website) %>" target="_blank" rel="noopener noreferrer"><%- icon('globe') %> <%= t('artist.website') %></a>
+            <% } %>
+            <% if (instagram) { %>
+              <a class="chip" href="<%= instagram %>" target="_blank" rel="noopener noreferrer"><%- icon('instagram') %> <%= t('artist.instagram') %></a>
+            <% } %>
+            <% if (artist.facebook) { %>
+              <a class="chip" href="<%= link(artist.facebook) %>" target="_blank" rel="noopener noreferrer"><%- icon('facebook') %> <%= t('artist.facebook') %></a>
+            <% } %>
+          </div>
+        <% } %>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section !pt-8">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="section-index"><strong>01</strong> <%= t('artist.works') %></p>
+          <h2 class="section-title mt-2"><%= t('artist.works') %></h2>
+        </div>
+        <% if (works.total > works.rows.length) { %>
+          <a class="link-arrow" href="/oeuvres?q=<%= encodeURIComponent(artist.name) %>"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        <% } %>
+      </div>
+
+      <% if (works.rows.length) { %>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+          <% works.rows.forEach(function (work, i) { %>
+            <%- include('../partials/artwork-card', { work: work, index: i }) %>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty">
+          <h3><%= t('works.empty') %></h3>
+          <p class="mt-2 text-sm text-ink-soft"><%= t('artist.noWorks') %></p>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <% if (!isSelf) { %>
+    <section class="border-t border-ink/15 bg-bone/50 py-12" id="contact">
+      <div class="wrap">
+        <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+          <div>
+            <p class="eyebrow"><%= t('artist.contact') %></p>
+            <h2 class="mt-2 font-display text-[clamp(1.8rem,4.6vw,2.8rem)] tracking-[-0.03em]"><%= t('msg.newTo', { name: artist.name }) %></h2>
+            <p class="mt-3 max-w-[42ch] text-sm text-ink-soft"><%= t('msg.emptyBody') %></p>
+          </div>
+
+          <div>
+            <% if (user) { %>
+              <form class="grid gap-3" method="post" action="/messages">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="to" value="<%= artist.id %>">
+                <input type="hidden" name="return_to" value="<%= currentUrl %>">
+                <label class="field">
+                  <span class="field-label"><%= t('msg.subject') %> <span class="normal-case tracking-normal text-ink-soft/70">(<%= t('misc.optional') %>)</span></span>
+                  <input class="input" type="text" name="subject" maxlength="140" placeholder="<%= t('msg.subjectPlaceholder') %>">
+                </label>
+                <label class="field">
+                  <span class="field-label"><%= t('msg.body') %></span>
+                  <textarea class="textarea" name="body" rows="4" minlength="2" maxlength="2000" required placeholder="<%= t('msg.placeholder') %>"></textarea>
+                </label>
+                <button class="btn btn--primary" type="submit"><%- icon('mail') %> <%= t('msg.send') %></button>
+              </form>
+            <% } else { %>
+              <div class="panel panel--pad">
+                <p class="text-sm text-ink-soft">
+                  <a class="underline decoration-terracotta underline-offset-2" href="/connexion?next=<%= encodeURIComponent(currentUrl) %>"><%= t('nav.login') %></a>
+                  <%= t('work.loginToComment') %>
+                </p>
+                <a class="btn btn--primary mt-4" href="/rejoindre"><%= t('nav.register') %></a>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </section>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

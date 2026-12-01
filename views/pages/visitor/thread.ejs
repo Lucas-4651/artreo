@@ -1,0 +1,79 @@
+<%
+  const isMine = (item) => item.from_user_id === user.id;
+%>
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <a class="link-arrow" href="/messages"><%- icon('arrowLeft') %> <%= t('dash.messages') %></a>
+
+      <header class="mt-4 flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-5">
+        <div class="flex min-w-0 items-center gap-3">
+          <img class="avatar avatar--lg" src="<%= other.avatar || `/avatar/${other.id}` %>" alt="" width="64" height="64">
+          <div class="min-w-0">
+            <p class="eyebrow"><%= t('msg.thread') %></p>
+            <h1 class="mt-1 truncate font-display text-[clamp(1.5rem,4.5vw,2.2rem)] leading-tight"><%= other.name %></h1>
+            <p class="mt-1 text-xs text-ink-soft"><%= other.city || 'Madagascar' %></p>
+          </div>
+        </div>
+        <% if (other.role === 'artist') { %>
+          <a class="btn btn--sm" href="/artistes/<%= other.id %>"><%- icon('user') %> <%= t('artist.about') %></a>
+        <% } %>
+      </header>
+
+      <% if (message.artwork_slug) { %>
+        <a class="panel panel--pad mt-5 flex items-center gap-3 transition-colors hover:border-terracotta" href="/oeuvres/<%= message.artwork_slug %>">
+          <span class="inline-flex h-9 w-9 flex-none items-center justify-center border border-ink/20 text-terracotta"><%- icon('image') %></span>
+          <span class="min-w-0">
+            <span class="eyebrow"><%= t('msg.aboutWork') %></span>
+            <span class="mt-0.5 block truncate text-sm font-semibold"><%= message.artwork_title %></span>
+          </span>
+          <%- icon('arrowRight', 'ml-auto w-4 h-4 flex-none text-ink-soft') %>
+        </a>
+      <% } %>
+
+      <div class="mt-6 space-y-4" role="log" aria-label="<%= t('msg.thread') %>">
+        <% thread.forEach(function (item) { %>
+          <article class="flex gap-3 <%= isMine(item) ? 'flex-row-reverse' : '' %>">
+            <img class="avatar avatar--sm mt-1 flex-none" src="<%= item.sender_avatar || `/avatar/${item.from_user_id}` %>" alt="" width="34" height="34" loading="lazy">
+            <div class="max-w-[min(46rem,85%)]">
+              <div class="flex flex-wrap items-baseline gap-2 <%= isMine(item) ? 'justify-end' : '' %>">
+                <span class="text-xs font-semibold"><%= isMine(item) ? t('msg.you') : item.sender_name %></span>
+                <span class="comment-time"><%= timeAgo(item.created_at, lang) %></span>
+              </div>
+              <div class="mt-1.5 border px-4 py-3 text-sm leading-relaxed <%= isMine(item) ? 'border-indigo/25 bg-indigo text-bone' : 'border-ink/15 bg-bone text-ink-soft' %>">
+                <% if (item.subject && item.id === message.id) { %>
+                  <p class="mb-2 border-b pb-2 text-xs font-semibold uppercase tracking-label <%= isMine(item) ? 'border-bone/25 text-ochre' : 'border-ink/15 text-terracotta' %>"><%= item.subject %></p>
+                <% } %>
+                <p class="whitespace-pre-line"><%= item.body %></p>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+
+      <form class="panel panel--pad mt-8 grid gap-3" method="post" action="/messages">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="to" value="<%= other.id %>">
+        <input type="hidden" name="return_to" value="<%= currentUrl %>">
+        <% if (message.artwork_id) { %><input type="hidden" name="artwork_id" value="<%= message.artwork_id %>"><% } %>
+
+        <label class="field">
+          <span class="field-label"><%= t('msg.subject') %> <span class="normal-case tracking-normal text-ink-soft/70">(<%= t('misc.optional') %>)</span></span>
+          <input class="input" type="text" name="subject" maxlength="140" value="Re: <%= message.subject || message.artwork_title || '' %>" placeholder="<%= t('msg.subjectPlaceholder') %>">
+        </label>
+        <label class="field">
+          <span class="field-label"><%= t('msg.body') %></span>
+          <textarea class="textarea" name="body" rows="4" minlength="2" maxlength="2000" required placeholder="<%= t('msg.placeholder') %>"></textarea>
+        </label>
+        <button class="btn btn--primary justify-self-start" type="submit"><%- icon('mail') %> <%= t('msg.send') %></button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

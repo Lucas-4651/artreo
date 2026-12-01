@@ -1,0 +1,63 @@
+<%- include('../partials/head') %>
+<%- include('../partials/nav') %>
+
+<main id="main">
+  <section class="pt-10 pb-8 sm:pt-14">
+    <div class="wrap">
+      <p class="eyebrow"><%= t('nav.artists') %> · <%= artists.length %></p>
+      <div class="mt-3 flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <h1 class="font-display text-[clamp(2.6rem,9vw,5.6rem)] leading-[0.9] tracking-[-0.04em]"><%= t('nav.artists') %></h1>
+          <p class="mt-3 max-w-[48ch] text-sm text-ink-soft"><%= t('home.artistsLede') %></p>
+        </div>
+        <a class="link-arrow" href="/rejoindre"><%= t('home.joinCta') %> <%- icon('arrowRight') %></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="pb-16">
+    <div class="wrap">
+      <% if (artists.length) { %>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <% artists.forEach(function (artist, i) { %>
+            <% const bio = pick(artist, 'bio', lang); %>
+            <article class="reveal panel group overflow-hidden" style="--i: <%= i %>">
+              <a class="block" href="/artistes/<%= artist.id %>">
+                <div class="relative aspect-[16/9] overflow-hidden bg-indigo-deep">
+                  <% if (artist.cover) { %>
+                    <img class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" src="<%= artist.cover %>" alt="" loading="lazy" decoding="async">
+                  <% } else { %>
+                    <div class="weave h-full w-full" aria-hidden="true"></div>
+                    <span class="absolute inset-0 grid place-items-center text-bone/25"><%- icon('camera', 'w-10 h-10') %></span>
+                  <% } %>
+                  <img class="avatar avatar--lg absolute -bottom-6 left-5 ring-4 ring-bone" src="/avatar/<%= artist.id %>" alt="" width="72" height="72" loading="lazy">
+                </div>
+                <div class="px-5 pb-5 pt-8">
+                  <h2 class="font-display text-2xl leading-tight transition-colors group-hover:text-terracotta"><%= artist.name %></h2>
+                  <p class="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+                    <%- icon('mapPin', 'w-3.5 h-3.5') %> <%= artist.city || 'Madagascar' %>
+                  </p>
+                  <% if (bio) { %>
+                    <p class="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-soft"><%= bio %></p>
+                  <% } %>
+                  <div class="mt-4 flex items-center justify-between border-t border-ink/12 pt-3">
+                    <span class="eyebrow"><%= t('artist.worksCount', { n: artist.works }) %></span>
+                    <span class="eyebrow"><%= t('work.views', { n: artist.views }) %></span>
+                  </div>
+                </div>
+              </a>
+            </article>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty">
+          <h3><%= t('dash.noActivity') %></h3>
+          <p class="mx-auto mt-2 max-w-[38ch] text-sm text-ink-soft"><%= t('home.artistsLede') %></p>
+          <a class="btn btn--primary mt-6" href="/rejoindre"><%= t('home.joinCta') %></a>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

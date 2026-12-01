@@ -1,0 +1,102 @@
+<%
+  const isEdit = mode === 'edit';
+  const action = isEdit ? `/admin/utilisateurs/${target.id}` : '/admin/utilisateurs';
+%>
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <a class="link-arrow" href="/admin/utilisateurs"><%- icon('arrowLeft') %> <%= t('admin.users') %></a>
+
+      <header class="mt-4 border-b border-ink/15 pb-5">
+        <p class="eyebrow"><%= t('dash.adminSpace') %></p>
+        <h1 class="dash-title mt-2 font-display"><%= isEdit ? t('admin.editUser', { name: target.name }) : t('admin.newUser') %></h1>
+      </header>
+
+      <form class="mt-6 grid gap-6" method="post" action="<%= action %>" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+        <section class="form-grid">
+          <label class="field">
+            <span class="field-label"><%= t('auth.name') %> <span class="req">*</span></span>
+            <input class="input" type="text" name="name" value="<%= values.name || '' %>" minlength="2" maxlength="80" required
+                   <%= errors.name ? 'aria-invalid="true"' : '' %>>
+            <% if (errors.name) { %><span class="field-error"><%= errors.name %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('auth.email') %> <span class="req">*</span></span>
+            <input class="input" type="email" name="email" value="<%= values.email || '' %>" maxlength="160" required
+                   <%= errors.email ? 'aria-invalid="true"' : '' %>>
+            <% if (errors.email) { %><span class="field-error"><%= errors.email %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.role') %> <span class="req">*</span></span>
+            <select class="select" name="role" required>
+              <option value="visitor" <%= values.role === 'visitor' ? 'selected' : '' %>><%= t('auth.asVisitor') %></option>
+              <option value="artist" <%= values.role === 'artist' ? 'selected' : '' %>><%= t('auth.asArtist') %></option>
+              <option value="admin" <%= values.role === 'admin' ? 'selected' : '' %>><%= t('admin.role') %></option>
+            </select>
+            <% if (errors.role) { %><span class="field-error"><%= errors.role %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('admin.status') %></span>
+            <select class="select" name="status">
+              <option value="active" <%= (values.status || 'active') === 'active' ? 'selected' : '' %>><%= t('admin.active') %></option>
+              <option value="suspended" <%= values.status === 'suspended' ? 'selected' : '' %>><%= t('admin.suspended') %></option>
+            </select>
+            <% if (errors.status) { %><span class="field-error"><%= errors.status %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.city') %></span>
+            <input class="input" type="text" name="city" value="<%= values.city || '' %>" maxlength="80">
+            <% if (errors.city) { %><span class="field-error"><%= errors.city %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('auth.password') %> <%= isEdit ? `(${t('form.optional')})` : '*' %></span>
+            <input class="input" type="password" name="password" minlength="8" maxlength="200" autocomplete="new-password"
+                   <%= !isEdit ? 'required' : '' %>>
+            <% if (isEdit) { %><span class="field-hint"><%= t('form.leaveEmpty') %></span><% } %>
+            <% if (errors.password) { %><span class="field-error"><%= errors.password %></span><% } %>
+          </label>
+
+          <label class="field span-2">
+            <span class="field-label"><%= t('form.bio') %></span>
+            <textarea class="textarea" name="bio" rows="4" maxlength="1200"><%= values.bio || '' %></textarea>
+            <% if (errors.bio) { %><span class="field-error"><%= errors.bio %></span><% } %>
+          </label>
+        </section>
+
+        <div class="flex flex-wrap gap-3">
+          <button class="btn btn--primary" type="submit"><%- icon('check') %> <%= isEdit ? t('form.save') : t('form.create') %></button>
+          <a class="btn" href="/admin/utilisateurs"><%= t('form.cancel') %></a>
+        </div>
+      </form>
+
+      <% if (isEdit && target.id !== user.id) { %>
+        <section class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-ink/15 pt-6">
+          <div class="flex flex-wrap gap-2">
+            <form method="post" action="/admin/utilisateurs/<%= target.id %>/statut">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn--sm" type="submit"><%- icon(target.status === 'active' ? 'eyeOff' : 'check') %> <%= t(target.status === 'active' ? 'admin.suspend' : 'admin.reactivate') %></button>
+            </form>
+          </div>
+          <form method="post" action="/admin/utilisateurs/<%= target.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn--sm !border-terracotta !text-terracotta-deep" type="submit"><%- icon('trash') %> <%= t('form.delete') %></button>
+          </form>
+        </section>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

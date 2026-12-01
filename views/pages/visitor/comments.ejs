@@ -1,0 +1,71 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.visitorSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.myComments') %></h1>
+        </div>
+        <p class="num text-xs uppercase tracking-label text-ink-soft"><%= comments.length %></p>
+      </header>
+
+      <% if (comments.length) { %>
+        <div class="mt-6 divide-y divide-ink/12">
+          <% comments.forEach(function (comment) { %>
+            <article class="py-5">
+              <div class="flex gap-4">
+                <a class="hidden w-20 flex-none sm:block" href="/oeuvres/<%= comment.artwork_slug %>#commentaires">
+                  <% if (comment.artwork_cover) { %>
+                    <img class="aspect-square w-full border border-ink/15 object-cover" src="<%= comment.artwork_cover %>" alt="" loading="lazy">
+                  <% } else { %>
+                    <span class="grid aspect-square w-full place-items-center border border-ink/15 bg-paper-deep text-ink-soft/50" aria-hidden="true"><%- icon('image') %></span>
+                  <% } %>
+                </a>
+
+                <div class="min-w-0 flex-1">
+                  <div class="comment-head">
+                    <a class="comment-name hover:text-terracotta" href="/oeuvres/<%= comment.artwork_slug %>#commentaires"><%= comment.artwork_title %></a>
+                    <span class="comment-time"><%= timeAgo(comment.created_at, lang) %></span>
+                    <% if (comment.status === 'hidden') { %><span class="badge badge--hidden"><%= t('flash.hidden') %></span><% } %>
+                  </div>
+                  <p class="comment-body mt-2"><%= comment.body %></p>
+
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <details class="w-full">
+                      <summary class="link-arrow cursor-pointer text-[0.625rem]"><%- icon('edit') %> <%= t('form.edit') %></summary>
+                      <form class="mt-2 grid gap-2" method="post" action="/commentaires/<%= comment.id %>/modifier">
+                        <input type="hidden" name="_csrf" value="<%= csrf %>">
+                        <textarea class="textarea" name="body" rows="3" minlength="2" maxlength="1200" required><%= comment.body %></textarea>
+                        <div class="flex gap-2">
+                          <button class="btn btn--sm btn--primary" type="submit"><%- icon('check') %> <%= t('form.save') %></button>
+                          <a class="btn btn--sm" href="/moi/commentaires"><%= t('form.cancel') %></a>
+                        </div>
+                      </form>
+                    </details>
+                    <form method="post" action="/commentaires/<%= comment.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn btn--sm !border-terracotta/50 !text-terracotta-deep" type="submit"><%- icon('trash') %> <%= t('form.delete') %></button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('dash.noActivity') %></h3>
+          <p class="mx-auto mt-2 max-w-[40ch] text-sm text-ink-soft"><%= t('work.commentsEmpty') %></p>
+          <a class="btn btn--primary mt-6" href="/oeuvres"><%= t('home.ctaExplore') %></a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

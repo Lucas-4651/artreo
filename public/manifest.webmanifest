@@ -1,0 +1,50 @@
+{
+  "id": "/",
+  "name": "Art’reo — L’art malgache, ensemble",
+  "short_name": "Art’reo",
+  "description": "La galerie communautaire de l’art malgache : peinture, lamba, photographie, sculpture et céramique.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F2E9DA",
+  "theme_color": "#F2E9DA",
+  "categories": ["art", "shopping", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Les œuvres",
+      "short_name": "Œuvres",
+      "url": "/oeuvres",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Les artistes",
+      "short_name": "Artistes",
+      "url": "/artistes",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.artistSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.hello', { name: user.name.split(' ')[0] }) %></h1>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a class="btn btn--primary btn--sm" href="/atelier/oeuvres/nouvelle"><%- icon('plus') %> <%= t('dash.newWork') %></a>
+          <a class="btn btn--sm" href="/artistes/<%= user.id %>"><%- icon('eye') %> <%= t('home.seeAll') %></a>
+        </div>
+      </header>
+
+      <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+        <div class="stat-card"><p class="n"><%= stats.works %></p><p class="l"><%= t('dash.myWorks') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.published %></p><p class="l"><%= t('dash.published') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.drafts %></p><p class="l"><%= t('dash.drafts') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.views %></p><p class="l"><%= t('dash.totalViews') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.favorites %></p><p class="l"><%= t('dash.totalFavorites') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.comments %></p><p class="l"><%= t('dash.totalComments') %></p></div>
+      </div>
+
+      <section class="mt-10">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="eyebrow"><%= t('dash.recent') %></p>
+            <h2 class="mt-1 font-display text-2xl tracking-[-0.02em]"><%= t('dash.myWorks') %></h2>
+          </div>
+          <a class="link-arrow" href="/atelier/oeuvres"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        </div>
+
+        <% if (recentWorks.length) { %>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <% recentWorks.forEach(function (work) { %>
+              <a class="panel group flex items-stretch gap-3 overflow-hidden" href="/atelier/oeuvres/<%= work.id %>">
+                <span class="w-24 flex-none bg-paper-deep">
+                  <% if (work.cover) { %>
+                    <img class="h-full w-full object-cover" src="<%= work.cover %>" alt="" loading="lazy">
+                  <% } else { %>
+                    <span class="grid h-full w-full place-items-center text-ink-soft/40" aria-hidden="true"><%- icon('image') %></span>
+                  <% } %>
+                </span>
+                <span class="min-w-0 flex-1 py-3 pr-3">
+                  <span class="flex items-center gap-2">
+                    <span class="badge badge--<%= work.status %>"><%= t(`form.${work.status === 'published' ? 'publishedLabel' : work.status === 'draft' ? 'draft' : 'archived'}`) %></span>
+                    <% if (work.featured) { %><span class="badge badge--published"><%- icon('star', 'w-3 h-3') %> <%= t('admin.featured') %></span><% } %>
+                  </span>
+                  <span class="mt-1.5 block truncate font-display text-lg leading-tight group-hover:text-terracotta"><%= pick(work, 'title', lang) %></span>
+                  <span class="mt-1 block text-[0.6875rem] uppercase tracking-label text-ink-soft"><%= t('work.views', { n: work.views }) %> · <%= t('dash.totalFavorites') %> <%= work.fav_count %></span>
+                </span>
+              </a>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty mt-4">
+            <h3><%= t('dash.noActivity') %></h3>
+            <p class="mx-auto mt-2 max-w-[38ch] text-sm text-ink-soft"><%= t('home.joinBody') %></p>
+            <a class="btn btn--primary mt-5" href="/atelier/oeuvres/nouvelle"><%- icon('plus') %> <%= t('dash.newWork') %></a>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="mt-10">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="eyebrow"><%= t('dash.recent') %></p>
+            <h2 class="mt-1 font-display text-2xl tracking-[-0.02em]"><%= t('dash.totalComments') %></h2>
+          </div>
+          <a class="link-arrow" href="/atelier/commentaires"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        </div>
+
+        <% if (recentComments.length) { %>
+          <div class="panel mt-4 divide-y divide-ink/10">
+            <% recentComments.forEach(function (comment) { %>
+              <div class="list-row">
+                <img class="avatar avatar--sm flex-none" src="/avatar/<%= comment.user_id %>" alt="" width="30" height="30" loading="lazy">
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-baseline gap-2">
+                    <span class="text-sm font-semibold"><%= comment.user_name %></span>
+                    <span class="comment-time"><%= timeAgo(comment.created_at, lang) %></span>
+                  </span>
+                  <span class="mt-0.5 block truncate text-xs text-ink-soft"><%= truncate(comment.body, 120) %></span>
+                  <a class="mt-1 inline-block text-[0.6875rem] uppercase tracking-label text-terracotta hover:underline" href="/oeuvres/<%= comment.artwork_slug %>#commentaires"><%= comment.artwork_title %></a>
+                </span>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <p class="panel panel--pad mt-4 text-sm text-ink-soft"><%= t('dash.noActivity') %></p>
+        <% } %>
+      </section>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

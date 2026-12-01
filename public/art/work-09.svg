@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Fianarantsoa, saison des pluies">
+<title>Fianarantsoa, saison des pluies</title>
+
+
+  <defs>
+    <linearGradient id="dune-sky-09" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1D3557"/>
+      <stop offset="1" stop-color="#A94227" stop-opacity="0.75"/>
+    </linearGradient>
+    
+  <filter id="grain-09" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="0911" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.14"/></feComponentTransfer>
+  </filter>
+  <rect width="800" height="1000" filter="url(#grain-09)" opacity="0.55" style="mix-blend-mode:multiply"/>
+  </defs>
+  <rect width="800" height="1000" fill="url(#dune-sky-09)"/>
+  <circle cx="200" cy="210" r="96" fill="#A94227" opacity="0.9"/>
+  <path d="M518.4 130.8 q14.7 -11.8 29.4 0 M547.8 130.8 q14.7 -11.8 29.4 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M579.1 238.7 q8.1 -6.5 16.3 0 M595.3 238.7 q8.1 -6.5 16.3 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M678.8 206.9 q15.8 -12.6 31.6 0 M710.4 206.9 q15.8 -12.6 31.6 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M269.5 230.3 q8.6 -6.9 17.1 0 M286.6 230.3 q8.6 -6.9 17.1 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M176.6 228.3 q14 -11.2 28.1 0 M204.7 228.3 q14 -11.2 28.1 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M231.8 186 q14.7 -11.8 29.4 0 M261.2 186 q14.7 -11.8 29.4 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M0 470 C 180 363.89645466348156, 340 576.1035453365184, 520 406.33787279808894, 800 501.83106360095553 L800 1000 L0 1000 Z" fill="#A94227" opacity="0.9"/><path d="M0 590 C 180 672.0542525989003, 340 672.0542525989003, 520 540.7674484406598, 800 614.6162757796701 L800 1000 L0 1000 Z" fill="#CF9236" opacity="0.78"/><path d="M0 710 C 180 801.8036040524021, 340 801.8036040524021, 520 654.9178375685588, 800 737.5410812157206 L800 1000 L0 1000 Z" fill="#12233A" opacity="0.66"/>
+  <path d="M0 700 Q 200 670 400 700 T800 692" fill="none" stroke="#FBF6EC" stroke-opacity="0.35" stroke-width="2"/>
+  
+</svg>

@@ -1,0 +1,196 @@
+<%
+  const title = pick(artwork, 'title', lang);
+  const description = pick(artwork, 'description', lang);
+  const medium = pick(artwork, 'medium', lang);
+  const catName = lang === 'mg' ? artwork.category_mg : artwork.category_fr;
+  const gallery = [];
+  if (artwork.cover) gallery.push({ path: artwork.cover, alt: title });
+  images.forEach(function (img) { if (img.path !== artwork.cover) gallery.push(img); });
+  const isOwn = user && user.id === artwork.artist_id;
+%>
+<%- include('../partials/head', { ogImage: artwork.cover }) %>
+<%- include('../partials/nav') %>
+
+<main id="main">
+  <div class="wrap pt-6">
+    <a class="link-arrow !border-0" href="/oeuvres"><%- icon('arrowLeft') %> <%= t('work.back') %></a>
+  </div>
+
+  <article class="wrap pt-6 pb-14">
+    <div class="grid gap-9 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14">
+      <div>
+        <div class="detail-media reveal-img">
+          <% if (gallery.length) { %>
+            <img id="work-main" data-main-image src="<%= gallery[0].path %>" alt="<%= title %>" width="1200" height="1500" fetchpriority="high">
+          <% } else { %>
+            <span class="grid aspect-[4/5] place-items-center bg-paper-deep text-ink-soft/40"><%- icon('image', 'w-16 h-16') %></span>
+          <% } %>
+        </div>
+
+        <% if (gallery.length > 1) { %>
+          <div class="thumbs" aria-label="<%= t('work.moreImages') %>">
+            <% gallery.forEach(function (img, i) { %>
+              <button type="button" data-thumb="<%= img.path %>" aria-pressed="<%= i === 0 %>" aria-label="<%= t('work.moreImages') %> <%= i + 1 %>">
+                <img src="<%= img.path %>" alt="" width="64" height="64" loading="lazy">
+              </button>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+
+      <div>
+        <p class="eyebrow"><%= catName || t('nav.works') %> · <%= artwork.year || new Date(artwork.created_at).getFullYear() %></p>
+        <h1 class="mt-3 font-display text-[clamp(2.2rem,6.4vw,4rem)] leading-[0.94] tracking-[-0.035em]"><%= title %></h1>
+
+        <a class="mt-5 inline-flex items-center gap-3" href="/artistes/<%= artist.id %>">
+          <img class="avatar" src="/avatar/<%= artist.id %>" alt="" width="40" height="40">
+          <span>
+            <span class="block text-sm font-semibold"><%= artist.name %></span>
+            <span class="block text-xs text-ink-soft"><%= artist.city || 'Madagascar' %></span>
+          </span>
+        </a>
+
+        <div class="mt-6 flex flex-wrap items-center gap-2">
+          <% if (user) { %>
+            <button type="button" class="btn <%= favorite ? 'btn--accent' : '' %>" data-fav="<%= artwork.id %>" aria-pressed="<%= favorite %>">
+              <%- icon('heart') %>
+              <span data-fav-label><%= favorite ? t('work.favorited') : t('work.favorite') %></span>
+            </button>
+          <% } else { %>
+            <a class="btn" href="/connexion?next=<%= encodeURIComponent(currentUrl) %>"><%- icon('heart') %> <%= t('work.favorite') %></a>
+          <% } %>
+
+          <button type="button" class="btn" data-share data-url="<%= site.url %><%= currentUrl %>" data-title="<%= title %>">
+            <%- icon('share') %> <span data-share-label><%= t('work.share') %></span>
+          </button>
+
+          <% if (isOwn) { %>
+            <a class="btn btn--ghost" href="/atelier/oeuvres/<%= artwork.id %>"><%- icon('edit') %> <%= t('form.edit') %></a>
+          <% } %>
+        </div>
+
+        <dl class="spec-list mt-8">
+          <% if (medium) { %>
+            <div class="spec-row"><dt><%= t('work.medium') %></dt><dd><%= medium %></dd></div>
+          <% } %>
+          <% if (artwork.dimensions) { %>
+            <div class="spec-row"><dt><%= t('work.dimensions') %></dt><dd><%= artwork.dimensions %></dd></div>
+          <% } %>
+          <% if (artwork.year) { %>
+            <div class="spec-row"><dt><%= t('work.year') %></dt><dd><%= artwork.year %></dd></div>
+          <% } %>
+          <% if (catName) { %>
+            <div class="spec-row"><dt><%= t('work.category') %></dt><dd><%= catName %></dd></div>
+          <% } %>
+          <div class="spec-row"><dt><%= t('work.price') %></dt><dd class="font-semibold"><%= money(artwork.price) || t('works.priceOnRequest') %></dd></div>
+          <div class="spec-row"><dt><%= t('work.views') %></dt><dd class="num"><%= artwork.views %></dd></div>
+        </dl>
+
+        <% if (description) { %>
+          <div class="mt-8 border-t border-ink/15 pt-6">
+            <h2 class="font-display text-xl"><%= t('work.about') %></h2>
+            <p class="prose-art mt-3"><%= description %></p>
+          </div>
+        <% } %>
+
+        <% if (!isOwn) { %>
+          <div class="mt-8 border border-ink/15 bg-bone p-4 sm:p-5" id="contact">
+            <h2 class="font-display text-xl"><%= t('work.contact') %></h2>
+            <% if (user) { %>
+              <form class="mt-4 grid gap-3" method="post" action="/messages">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="to" value="<%= artist.id %>">
+                <input type="hidden" name="artwork_id" value="<%= artwork.id %>">
+                <input type="hidden" name="return_to" value="<%= currentUrl %>">
+                <label class="field">
+                  <span class="field-label"><%= t('msg.subject') %> <span class="normal-case tracking-normal text-ink-soft/70">(<%= t('misc.optional') %>)</span></span>
+                  <input class="input" type="text" name="subject" maxlength="140" placeholder="<%= t('msg.subjectPlaceholder') %>">
+                </label>
+                <label class="field">
+                  <span class="field-label"><%= t('msg.body') %></span>
+                  <textarea class="textarea" name="body" rows="4" minlength="2" maxlength="2000" required placeholder="<%= t('msg.placeholder') %>"></textarea>
+                </label>
+                <button class="btn btn--primary" type="submit"><%- icon('mail') %> <%= t('msg.send') %></button>
+              </form>
+            <% } else { %>
+              <p class="mt-2 text-sm text-ink-soft">
+                <a class="underline decoration-terracotta underline-offset-2" href="/connexion?next=<%= encodeURIComponent(currentUrl) %>"><%= t('nav.login') %></a>
+                <%= t('work.loginToComment') %>
+              </p>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </article>
+
+  <section class="border-t border-ink/15 bg-bone/50 py-12" id="commentaires">
+    <div class="wrap">
+      <div class="grid gap-9 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+        <div>
+          <p class="eyebrow"><%= t('work.comments') %> · <%= comments.length %></p>
+          <h2 class="mt-2 font-display text-[clamp(1.8rem,4.6vw,2.8rem)] tracking-[-0.03em]"><%= t('work.comments') %></h2>
+
+          <% if (user) { %>
+            <form class="mt-5 grid gap-3" method="post" action="/commentaires">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="artwork_id" value="<%= artwork.id %>">
+              <label class="field">
+                <span class="field-label"><%= t('work.comments') %></span>
+                <textarea class="textarea" name="body" rows="4" minlength="2" maxlength="1200" required placeholder="<%= t('work.commentPlaceholder') %>"></textarea>
+              </label>
+              <button class="btn btn--primary" type="submit"><%= t('work.commentSubmit') %></button>
+            </form>
+          <% } else { %>
+            <p class="mt-4 text-sm text-ink-soft">
+              <a class="underline decoration-terracotta underline-offset-2" href="/connexion?next=<%= encodeURIComponent(currentUrl) %>"><%= t('nav.login') %></a>
+              <%= t('work.loginToComment') %>
+            </p>
+          <% } %>
+        </div>
+
+        <div>
+          <% if (comments.length) { %>
+            <ul>
+              <% comments.forEach(function (comment) { %>
+                <li class="comment">
+                  <img class="avatar" src="/avatar/<%= comment.user_id %>" alt="" width="40" height="40" loading="lazy">
+                  <div class="min-w-0 flex-1">
+                    <div class="comment-head">
+                      <span class="comment-name"><%= comment.user_name %></span>
+                      <% if (comment.user_role === 'artist') { %><span class="badge"><%= t('nav.artists') %></span><% } %>
+                      <span class="comment-time"><%= timeAgo(comment.created_at, lang) %></span>
+                    </div>
+                    <p class="comment-body mt-1"><%= comment.body %></p>
+                  </div>
+                </li>
+              <% }) %>
+            </ul>
+          <% } else { %>
+            <div class="empty">
+              <p class="text-sm text-ink-soft"><%= t('work.commentsEmpty') %></p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if (related.length) { %>
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title"><%= t('work.related') %></h2>
+          <a class="link-arrow" href="/oeuvres<%= artwork.category_slug ? '?categorie=' + artwork.category_slug : '' %>"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        </div>
+        <div class="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <% related.forEach(function (work, i) { %>
+            <%- include('../partials/artwork-card', { work: work, index: i }) %>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

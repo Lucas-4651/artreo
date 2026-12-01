@@ -1,0 +1,70 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.adminSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('admin.comments') %></h1>
+          <p class="mt-2 max-w-[52ch] text-sm text-ink-soft"><%= t('admin.commentsLede') %></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a class="chip" href="/admin/commentaires" <%= !statut ? 'aria-current="true"' : '' %>><%= t('misc.all') %></a>
+          <a class="chip" href="/admin/commentaires?statut=visible" <%= statut === 'visible' ? 'aria-current="true"' : '' %>><%= t('admin.show') %></a>
+          <a class="chip" href="/admin/commentaires?statut=hidden" <%= statut === 'hidden' ? 'aria-current="true"' : '' %>><%= t('admin.hide') %></a>
+        </div>
+      </header>
+
+      <p class="mt-4 num text-xs uppercase tracking-label text-ink-soft"><%= result.total %> · <%= t('admin.comments') %></p>
+
+      <% if (result.rows.length) { %>
+        <div class="mt-3 divide-y divide-ink/12">
+          <% result.rows.forEach(function (comment) { %>
+            <article class="py-5">
+              <div class="flex gap-3">
+                <img class="avatar avatar--sm mt-0.5 flex-none" src="/avatar/<%= comment.user_id %>" alt="" width="34" height="34" loading="lazy">
+                <div class="min-w-0 flex-1">
+                  <div class="comment-head">
+                    <a class="comment-name hover:text-terracotta" href="/admin/utilisateurs/<%= comment.user_id %>"><%= comment.user_name %></a>
+                    <span class="comment-time"><%= timeAgo(comment.created_at, lang) %></span>
+                    <span class="badge badge--<%= comment.status %>"><%= t(comment.status === 'visible' ? 'admin.show' : 'admin.hide') %></span>
+                  </div>
+                  <p class="comment-body mt-2"><%= comment.body %></p>
+                  <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <a class="link-arrow text-[0.625rem]" href="/oeuvres/<%= comment.artwork_slug %>#commentaires"><%= comment.artwork_title %> <%- icon('arrowUpRight', 'w-3 h-3') %></a>
+
+                    <form method="post" action="/admin/commentaires/<%= comment.id %>/statut">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <input type="hidden" name="return_to" value="/admin/commentaires<%= statut ? `?statut=${statut}` : '' %>">
+                      <button class="btn btn--sm" type="submit">
+                        <%- icon(comment.status === 'visible' ? 'eyeOff' : 'eye') %>
+                        <%= t(comment.status === 'visible' ? 'admin.hide' : 'admin.show') %>
+                      </button>
+                    </form>
+
+                    <form method="post" action="/admin/commentaires/<%= comment.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn btn--sm !border-terracotta/40 !text-terracotta-deep" type="submit"><%- icon('trash') %> <%= t('form.delete') %></button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <%- include('../../partials/pager', { result: result, path: '/admin/commentaires' }) %>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('form.noResults') %></h3>
+          <p class="mt-2 text-sm text-ink-soft"><%= t('admin.commentsLede') %></p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

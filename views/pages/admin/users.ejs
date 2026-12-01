@@ -1,0 +1,88 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.adminSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('admin.users') %></h1>
+          <p class="mt-2 max-w-[52ch] text-sm text-ink-soft"><%= t('admin.usersLede') %></p>
+        </div>
+        <a class="btn btn--primary btn--sm" href="/admin/utilisateurs/nouveau"><%- icon('plus') %> <%= t('admin.newUser') %></a>
+      </header>
+
+      <form class="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]" method="get" action="/admin/utilisateurs" role="search">
+        <label class="field">
+          <span class="field-label"><%= t('form.search') %></span>
+          <input class="input" type="search" name="q" value="<%= term %>" placeholder="<%= t('auth.name') %>, <%= t('auth.email') %>" autocomplete="off">
+        </label>
+        <label class="field sm:w-44">
+          <span class="field-label"><%= t('form.role') %></span>
+          <select class="select" name="role" data-autosubmit>
+            <option value=""><%= t('admin.allRoles') %></option>
+            <option value="visitor" <%= role === 'visitor' ? 'selected' : '' %>><%= t('auth.asVisitor') %></option>
+            <option value="artist" <%= role === 'artist' ? 'selected' : '' %>><%= t('auth.asArtist') %></option>
+            <option value="admin" <%= role === 'admin' ? 'selected' : '' %>><%= t('admin.role') %></option>
+          </select>
+        </label>
+        <label class="field sm:w-44">
+          <span class="field-label"><%= t('admin.status') %></span>
+          <select class="select" name="statut" data-autosubmit>
+            <option value=""><%= t('admin.allStatuses') %></option>
+            <option value="active" <%= statut === 'active' ? 'selected' : '' %>><%= t('admin.active') %></option>
+            <option value="suspended" <%= statut === 'suspended' ? 'selected' : '' %>><%= t('admin.suspended') %></option>
+          </select>
+        </label>
+        <button class="btn btn--primary sm:self-end" type="submit"><%- icon('search') %> <%= t('form.search') %></button>
+      </form>
+
+      <p class="mt-4 num text-xs uppercase tracking-label text-ink-soft"><%= result.total %> · <%= t('admin.users') %></p>
+
+      <% if (result.rows.length) { %>
+        <div class="mt-3 divide-y divide-ink/12">
+          <% result.rows.forEach(function (item) { %>
+            <article class="flex flex-wrap items-center gap-3 py-4">
+              <img class="avatar avatar--sm flex-none" src="<%= item.avatar || `/avatar/${item.id}` %>" alt="" width="34" height="34" loading="lazy">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a class="truncate text-sm font-semibold hover:text-terracotta" href="/admin/utilisateurs/<%= item.id %>"><%= item.name %></a>
+                  <span class="badge badge--<%= item.role === 'admin' ? 'published' : item.role === 'artist' ? 'draft' : 'active' %>"><%= item.role %></span>
+                  <span class="badge badge--<%= item.status %>"><%= t(item.status === 'active' ? 'admin.active' : 'admin.suspended') %></span>
+                </div>
+                <p class="mt-0.5 truncate text-xs text-ink-soft"><%= item.email %><% if (item.city) { %> · <%= item.city %><% } %> · <%= t('admin.since', { date: formatDate(item.created_at, lang) }) %></p>
+                <% if (item.role === 'artist') { %><p class="mt-0.5 text-[0.6875rem] uppercase tracking-label text-ink-soft"><%= t('artist.worksCount', { n: item.works }) %></p><% } %>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <a class="btn btn--sm" href="/admin/utilisateurs/<%= item.id %>"><%- icon('edit') %> <%= t('form.edit') %></a>
+                <% if (item.id !== user.id) { %>
+                  <form method="post" action="/admin/utilisateurs/<%= item.id %>/statut">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn--sm" type="submit"><%- icon(item.status === 'active' ? 'eyeOff' : 'check') %> <%= t(item.status === 'active' ? 'admin.suspend' : 'admin.reactivate') %></button>
+                  </form>
+                  <form method="post" action="/admin/utilisateurs/<%= item.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn--sm !border-terracotta/40 !text-terracotta-deep" type="submit" aria-label="<%= t('form.delete') %>"><%- icon('trash') %></button>
+                  </form>
+                <% } else { %>
+                  <span class="text-[0.625rem] uppercase tracking-label text-ink-soft"><%= t('msg.you') %></span>
+                <% } %>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <%- include('../../partials/pager', { result: result, path: '/admin/utilisateurs' }) %>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('form.noResults') %></h3>
+          <p class="mt-2 text-sm text-ink-soft"><%= t('admin.usersLede') %></p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

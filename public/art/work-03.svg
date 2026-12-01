@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Dunes de l'ouest">
+<title>Dunes de l'ouest</title>
+
+
+  <defs>
+    <linearGradient id="dune-sky-03" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1D3557"/>
+      <stop offset="1" stop-color="#A94227" stop-opacity="0.75"/>
+    </linearGradient>
+    
+  <filter id="grain-03" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="0311" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.14"/></feComponentTransfer>
+  </filter>
+  <rect width="800" height="1000" filter="url(#grain-03)" opacity="0.55" style="mix-blend-mode:multiply"/>
+  </defs>
+  <rect width="800" height="1000" fill="url(#dune-sky-03)"/>
+  <circle cx="200" cy="210" r="96" fill="#A94227" opacity="0.9"/>
+  <path d="M603.3 191.2 q15.1 -12 30.1 0 M633.4 191.2 q15.1 -12 30.1 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M155.2 226.3 q11.6 -9.3 23.2 0 M178.4 226.3 q11.6 -9.3 23.2 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M491 205.4 q9.1 -7.3 18.3 0 M509.3 205.4 q9.1 -7.3 18.3 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M567.9 285.7 q9.5 -7.6 19.1 0 M587 285.7 q9.5 -7.6 19.1 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M421.7 271.5 q10.5 -8.4 21.1 0 M442.8 271.5 q10.5 -8.4 21.1 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/><path d="M467 283.6 q11.6 -9.3 23.2 0 M490.2 283.6 q11.6 -9.3 23.2 0" fill="none" stroke="#FBF6EC" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M0 470 C 180 362.07282555056736, 340 577.9271744494326, 520 405.2436953303404, 800 502.3781523348298 L800 1000 L0 1000 Z" fill="#A94227" opacity="0.9"/><path d="M0 590 C 180 519.7126982570626, 340 660.2873017429374, 520 547.8276189542376, 800 611.0861905228812 L800 1000 L0 1000 Z" fill="#CF9236" opacity="0.78"/><path d="M0 710 C 180 797.3019379004836, 340 797.3019379004836, 520 657.6188372597098, 800 736.1905813701451 L800 1000 L0 1000 Z" fill="#12233A" opacity="0.66"/>
+  <path d="M0 700 Q 200 670 400 700 T800 692" fill="none" stroke="#FBF6EC" stroke-opacity="0.35" stroke-width="2"/>
+  
+</svg>

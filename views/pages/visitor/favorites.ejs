@@ -1,0 +1,34 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.visitorSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.myFavorites') %></h1>
+        </div>
+        <p class="num text-xs uppercase tracking-label text-ink-soft"><%= t('works.results', { n: works.length }) %></p>
+      </header>
+
+      <% if (works.length) { %>
+        <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
+          <% works.forEach(function (work, i) { %>
+            <%- include('../../partials/artwork-card', { work: work, index: i }) %>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('dash.noActivity') %></h3>
+          <p class="mx-auto mt-2 max-w-[40ch] text-sm text-ink-soft"><%= t('works.emptyBody') %></p>
+          <a class="btn btn--primary mt-6" href="/oeuvres"><%= t('home.ctaExplore') %></a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

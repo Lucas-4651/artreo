@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Bol de vanille">
+<title>Bol de vanille</title>
+
+
+  <defs>
+    
+  <pattern id="weave-11" width="14" height="14" patternUnits="userSpaceOnUse">
+    <path d="M0 7h14M7 0v14" stroke="#FBF6EC" stroke-opacity="0.05" stroke-width="1"/>
+  </pattern>
+    
+  <filter id="grain-11" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="1129" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope="0.14"/></feComponentTransfer>
+  </filter>
+  <rect width="800" height="1000" filter="url(#grain-11)" opacity="0.45" style="mix-blend-mode:multiply"/>
+  </defs>
+  <rect width="800" height="1000" fill="#E7DAC4"/>
+  <rect width="800" height="1000" fill="url(#weave-11)"/>
+  <circle cx="620" cy="210" r="86" fill="#CF9236" opacity="0.7"/>
+  
+    <g>
+      <ellipse cx="330" cy="837" rx="190" ry="31.2" fill="#4A3D34" opacity="0.22"/>
+      <path d="M262 382
+               Q130 564 186 720
+               Q250 837 330 837
+               Q410 837 474 720
+               Q530 564 398 382 Z" fill="#CF9236"/>
+      <ellipse cx="330" cy="382" rx="68" ry="26" fill="#1D3557"/>
+      <ellipse cx="330" cy="382" rx="48" ry="15.6" fill="#191310" opacity="0.35"/>
+      <path d="M206 621.2 Q330 678.4 454 621.2" fill="none" stroke="#1D3557" stroke-width="8" opacity="0.55"/>
+      <path d="M218 699.2 Q330 751.2 442 699.2" fill="none" stroke="#1D3557" stroke-width="4" opacity="0.4"/>
+      <path d="M270 499 Q230 616 266 707" fill="none" stroke="#FBF6EC" stroke-width="9" stroke-linecap="round" opacity="0.3"/>
+    </g>
+  
+    <g>
+      <ellipse cx="600" cy="881.5" rx="123.5" ry="20.4" fill="#4A3D34" opacity="0.22"/>
+      <path d="M555.8 584
+               Q470 703 506.4 805
+               Q548 881.5 600 881.5
+               Q652 881.5 693.6 805
+               Q730 703 644.2 584 Z" fill="#1D3557"/>
+      <ellipse cx="600" cy="584" rx="44.2" ry="17" fill="#1D3557"/>
+      <ellipse cx="600" cy="584" rx="31.2" ry="10.2" fill="#191310" opacity="0.35"/>
+      <path d="M519.4 740.4 Q600 777.8 680.6 740.4" fill="none" stroke="#CF9236" stroke-width="8" opacity="0.55"/>
+      <path d="M527.2 791.4 Q600 825.4 672.8 791.4" fill="none" stroke="#CF9236" stroke-width="4" opacity="0.4"/>
+      <path d="M561 660.5 Q535 737 558.4 796.5" fill="none" stroke="#FBF6EC" stroke-width="9" stroke-linecap="round" opacity="0.3"/>
+    </g>
+  <path d="M80 900 Q400 860 720 900" fill="none" stroke="#FBF6EC" stroke-opacity="0.25" stroke-width="2"/>
+  <path d="M80 928 Q400 888 720 928" fill="none" stroke="#FBF6EC" stroke-opacity="0.14" stroke-width="2"/>
+  
+</svg>

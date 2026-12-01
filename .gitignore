@@ -1,0 +1,46 @@
+# Dépendances
+node_modules/
+.pnpm-store/
+
+# Base de données locale
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Médias envoyés par les utilisateurs
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Configuration locale
+.env
+.env.*
+!.env.example
+
+# Journaux et caches
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Sorties de build
+dist/
+build/
+coverage/
+.playwright/
+test-results/
+
+# Android / APK (générés en CI)
+android/
+android-app/
+*.apk
+*.aab
+*.keystore
+*.jks
+twa-manifest.json
+assetlinks.json
+
+# Éditeurs
+.idea/
+.vscode/
+*.swp

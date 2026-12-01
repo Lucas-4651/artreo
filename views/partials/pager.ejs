@@ -1,0 +1,21 @@
+<% if (result.pages > 1) { %>
+  <nav class="pager" aria-label="Pagination">
+    <% if (result.hasPrev) { %>
+      <a class="btn btn--sm" href="<%= path %><%= qs({ page: result.current - 1 }) %>" rel="prev">
+        <%- icon('chevronLeft') %> <%= t('works.prev') %>
+      </a>
+    <% } else { %>
+      <span class="btn btn--sm" aria-disabled="true"><%- icon('chevronLeft') %> <%= t('works.prev') %></span>
+    <% } %>
+
+    <p class="pager-info"><%= t('works.page', { n: result.current, total: result.pages }) %></p>
+
+    <% if (result.hasNext) { %>
+      <a class="btn btn--sm" href="<%= path %><%= qs({ page: result.current + 1 }) %>" rel="next">
+        <%= t('works.next') %> <%- icon('chevronRight') %>
+      </a>
+    <% } else { %>
+      <span class="btn btn--sm" aria-disabled="true"><%= t('works.next') %> <%- icon('chevronRight') %></span>
+    <% } %>
+  </nav>
+<% } %>

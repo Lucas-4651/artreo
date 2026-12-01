@@ -1,0 +1,86 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="border-b border-ink/15 pb-5">
+        <p class="eyebrow"><%= t('dash.adminSpace') %></p>
+        <h1 class="dash-title mt-2 font-display"><%= t('admin.categories') %></h1>
+        <p class="mt-2 max-w-[52ch] text-sm text-ink-soft"><%= t('admin.categoriesLede') %></p>
+      </header>
+
+      <section class="mt-6 panel panel--pad">
+        <h2 class="font-display text-xl"><%= t('admin.newCategory') %></h2>
+        <form class="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_100px_auto]" method="post" action="/admin/categories" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label class="field">
+            <span class="field-label"><%= t('form.nameFr') %> <span class="req">*</span></span>
+            <input class="input" type="text" name="name_fr" value="<%= values.name_fr || '' %>" minlength="2" maxlength="60" required
+                   <%= errors.name_fr ? 'aria-invalid="true"' : '' %>>
+            <% if (errors.name_fr) { %><span class="field-error"><%= errors.name_fr %></span><% } %>
+          </label>
+          <label class="field">
+            <span class="field-label"><%= t('form.nameMg') %> <span class="req">*</span></span>
+            <input class="input" type="text" name="name_mg" value="<%= values.name_mg || '' %>" minlength="2" maxlength="60" lang="mg" required
+                   <%= errors.name_mg ? 'aria-invalid="true"' : '' %>>
+            <% if (errors.name_mg) { %><span class="field-error"><%= errors.name_mg %></span><% } %>
+          </label>
+          <label class="field">
+            <span class="field-label"><%= t('form.position') %></span>
+            <input class="input" type="number" name="position" value="<%= values.position || 0 %>" min="0" max="999" inputmode="numeric">
+          </label>
+          <button class="btn btn--primary sm:self-end" type="submit"><%- icon('plus') %> <%= t('form.create') %></button>
+        </form>
+      </section>
+
+      <section class="mt-8">
+        <p class="eyebrow"><%= categories.length %> · <%= t('admin.categories') %></p>
+        <div class="mt-3 divide-y divide-ink/12">
+          <% categories.forEach(function (cat) { %>
+            <article class="py-4">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="num w-8 flex-none text-xs text-ink-soft"><%= String(cat.position).padStart(2, '0') %></span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-display text-lg leading-tight"><%= cat.name_fr %> <span class="text-ink-soft/60">·</span> <span class="text-ink-soft" lang="mg"><%= cat.name_mg %></span></p>
+                  <p class="mt-0.5 text-[0.6875rem] uppercase tracking-label text-ink-soft">/<%= cat.slug %> · <%= t('artist.worksCount', { n: cat.works }) %></p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <a class="btn btn--sm" href="/oeuvres?categorie=<%= cat.slug %>"><%- icon('eye') %></a>
+                  <form method="post" action="/admin/categories/<%= cat.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn--sm !border-terracotta/40 !text-terracotta-deep" type="submit" aria-label="<%= t('form.delete') %>"><%- icon('trash') %></button>
+                  </form>
+                </div>
+              </div>
+
+              <details class="mt-2">
+                <summary class="link-arrow cursor-pointer text-[0.625rem]"><%- icon('edit') %> <%= t('admin.editCategory') %></summary>
+                <form class="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_100px_auto]" method="post" action="/admin/categories/<%= cat.id %>" novalidate>
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <label class="field">
+                    <span class="field-label"><%= t('form.nameFr') %></span>
+                    <input class="input" type="text" name="name_fr" value="<%= (editing && editing.id === cat.id ? values.name_fr : cat.name_fr) || '' %>" minlength="2" maxlength="60" required>
+                  </label>
+                  <label class="field">
+                    <span class="field-label"><%= t('form.nameMg') %></span>
+                    <input class="input" type="text" name="name_mg" value="<%= (editing && editing.id === cat.id ? values.name_mg : cat.name_mg) || '' %>" minlength="2" maxlength="60" lang="mg" required>
+                  </label>
+                  <label class="field">
+                    <span class="field-label"><%= t('form.position') %></span>
+                    <input class="input" type="number" name="position" value="<%= cat.position %>" min="0" max="999" inputmode="numeric">
+                  </label>
+                  <button class="btn btn--sm btn--primary sm:self-end" type="submit"><%- icon('check') %> <%= t('form.save') %></button>
+                </form>
+              </details>
+            </article>
+          <% }) %>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

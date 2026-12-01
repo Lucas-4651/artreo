@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Art’reo">
+<rect width="32" height="32" fill="#F2E9DA"/>
+<rect x="3.6" y="3.6" width="24.8" height="24.8" fill="none" stroke="#191310" stroke-width="1.2"/>
+<circle cx="16" cy="16.6" r="7.4" fill="#CF9236"/>
+<path d="M9.8 24.2 16 8.8l6.2 15.4M13 24.2l3-6.2 3 6.2" fill="none" stroke="#191310" stroke-width="1.6"/>
+<path d="M8 25.8h16" stroke="#191310" stroke-width="1.2"/>
+</svg>

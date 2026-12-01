@@ -1,0 +1,74 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.visitorSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.hello', { name: user.name.split(' ')[0] }) %></h1>
+        </div>
+        <a class="btn btn--sm" href="/oeuvres"><%- icon('grid') %> <%= t('nav.works') %></a>
+      </header>
+
+      <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-4">
+        <div class="stat-card"><p class="n"><%= stats.favorites %></p><p class="l"><%= t('dash.myFavorites') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.comments %></p><p class="l"><%= t('dash.myComments') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.sent %></p><p class="l"><%= t('msg.sent') %></p></div>
+        <div class="stat-card"><p class="n"><%= stats.unread %></p><p class="l"><%= t('dash.unread', { n: stats.unread }) %></p></div>
+      </div>
+
+      <section class="mt-10">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="eyebrow"><%= t('dash.recent') %></p>
+            <h2 class="mt-1 font-display text-2xl tracking-[-0.02em]"><%= t('dash.myComments') %></h2>
+          </div>
+          <a class="link-arrow" href="/moi/commentaires"><%= t('home.seeAll') %> <%- icon('arrowRight') %></a>
+        </div>
+
+        <% if (recentComments.length) { %>
+          <div class="panel mt-4 divide-y divide-ink/10">
+            <% recentComments.forEach(function (comment) { %>
+              <a class="list-row group" href="/oeuvres/<%= comment.artwork_slug %>#commentaires">
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-semibold group-hover:text-terracotta"><%= comment.artwork_title %></span>
+                  <span class="mt-0.5 block truncate text-xs text-ink-soft"><%= truncate(comment.body, 110) %></span>
+                </span>
+                <span class="comment-time whitespace-nowrap"><%= timeAgo(comment.created_at, lang) %></span>
+              </a>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty mt-4">
+            <h3><%= t('dash.noActivity') %></h3>
+            <p class="mx-auto mt-2 max-w-[38ch] text-sm text-ink-soft"><%= t('work.commentsEmpty') %></p>
+            <a class="btn btn--primary mt-5" href="/oeuvres"><%= t('home.ctaExplore') %></a>
+          </div>
+        <% } %>
+      </section>
+
+      <section class="mt-10 grid gap-4 sm:grid-cols-2">
+        <a class="panel panel--pad group flex items-start gap-4" href="/moi/favoris">
+          <span class="inline-flex h-11 w-11 flex-none items-center justify-center border border-ink/20 text-terracotta"><%- icon('heart') %></span>
+          <span>
+            <span class="block font-display text-lg group-hover:text-terracotta"><%= t('dash.myFavorites') %></span>
+            <span class="mt-1 block text-xs leading-relaxed text-ink-soft"><%= t('works.lede') %></span>
+          </span>
+        </a>
+        <a class="panel panel--pad group flex items-start gap-4" href="/messages">
+          <span class="inline-flex h-11 w-11 flex-none items-center justify-center border border-ink/20 text-terracotta"><%- icon('mail') %></span>
+          <span>
+            <span class="block font-display text-lg group-hover:text-terracotta"><%= t('dash.messages') %></span>
+            <span class="mt-1 block text-xs leading-relaxed text-ink-soft"><%= t('msg.emptyBody') %></span>
+          </span>
+        </a>
+      </section>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

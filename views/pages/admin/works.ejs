@@ -1,0 +1,104 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.adminSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('admin.works') %></h1>
+          <p class="mt-2 max-w-[52ch] text-sm text-ink-soft"><%= t('admin.worksLede') %></p>
+        </div>
+      </header>
+
+      <form class="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]" method="get" action="/admin/oeuvres" role="search">
+        <label class="field">
+          <span class="field-label"><%= t('form.search') %></span>
+          <input class="input" type="search" name="q" value="<%= term %>" placeholder="<%= t('form.title') %>, <%= t('admin.owner') %>" autocomplete="off">
+        </label>
+        <label class="field sm:w-48">
+          <span class="field-label"><%= t('admin.status') %></span>
+          <select class="select" name="statut" data-autosubmit>
+            <option value=""><%= t('admin.allStatuses') %></option>
+            <option value="published" <%= statut === 'published' ? 'selected' : '' %>><%= t('form.publishedLabel') %></option>
+            <option value="draft" <%= statut === 'draft' ? 'selected' : '' %>><%= t('form.draft') %></option>
+            <option value="archived" <%= statut === 'archived' ? 'selected' : '' %>><%= t('form.archived') %></option>
+          </select>
+        </label>
+        <button class="btn btn--primary sm:self-end" type="submit"><%- icon('search') %> <%= t('form.search') %></button>
+      </form>
+
+      <p class="mt-4 num text-xs uppercase tracking-label text-ink-soft"><%= result.total %> · <%= t('admin.works') %></p>
+
+      <% if (result.rows.length) { %>
+        <div class="mt-3 divide-y divide-ink/12">
+          <% result.rows.forEach(function (work) { %>
+            <article class="flex flex-wrap items-center gap-3 py-4">
+              <a class="h-16 w-16 flex-none overflow-hidden border border-ink/15 bg-paper-deep" href="<%= work.status === 'published' ? `/oeuvres/${work.slug}` : `/admin/oeuvres?q=${encodeURIComponent(work.title)}` %>">
+                <% if (work.cover) { %>
+                  <img class="h-full w-full object-cover" src="<%= work.cover %>" alt="" loading="lazy">
+                <% } else { %>
+                  <span class="grid h-full w-full place-items-center text-ink-soft/40" aria-hidden="true"><%- icon('image') %></span>
+                <% } %>
+              </a>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge badge--<%= work.status %>"><%= t(`form.${work.status === 'published' ? 'publishedLabel' : work.status === 'draft' ? 'draft' : 'archived'}`) %></span>
+                  <% if (work.featured) { %><span class="badge badge--published"><%- icon('star', 'w-3 h-3') %> <%= t('admin.featured') %></span><% } %>
+                  <% if (work.category_fr) { %><span class="text-[0.625rem] uppercase tracking-label text-ink-soft"><%= lang === 'mg' ? work.category_mg : work.category_fr %></span><% } %>
+                </div>
+                <h2 class="mt-1 truncate font-display text-lg leading-tight">
+                  <% if (work.status === 'published') { %>
+                    <a class="hover:text-terracotta" href="/oeuvres/<%= work.slug %>"><%= work.title %></a>
+                  <% } else { %>
+                    <%= work.title %>
+                  <% } %>
+                </h2>
+                <p class="mt-0.5 truncate text-xs text-ink-soft">
+                  <a class="hover:text-terracotta" href="/admin/utilisateurs/<%= work.artist_id %>"><%= work.artist_name %></a>
+                  · <%= t('work.views', { n: work.views }) %> · <%= t('dash.totalFavorites') %> <%= work.fav_count %>
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <form class="flex items-center gap-1" method="post" action="/admin/oeuvres/<%= work.id %>/statut">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="return_to" value="/admin/oeuvres">
+                  <select class="select !min-h-[34px] !w-auto !py-1 !text-xs" name="status" aria-label="<%= t('admin.status') %>">
+                    <option value="draft" <%= work.status === 'draft' ? 'selected' : '' %>><%= t('form.draft') %></option>
+                    <option value="published" <%= work.status === 'published' ? 'selected' : '' %>><%= t('form.publishedLabel') %></option>
+                    <option value="archived" <%= work.status === 'archived' ? 'selected' : '' %>><%= t('form.archived') %></option>
+                  </select>
+                  <button class="btn btn--sm" type="submit"><%- icon('check') %></button>
+                </form>
+
+                <form method="post" action="/admin/oeuvres/<%= work.id %>/une">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="return_to" value="/admin/oeuvres">
+                  <button class="btn btn--sm" type="submit" aria-pressed="<%= !!work.featured %>"><%- icon('star') %> <%= t(work.featured ? 'form.unfeature' : 'form.feature') %></button>
+                </form>
+
+                <form method="post" action="/admin/oeuvres/<%= work.id %>/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn--sm !border-terracotta/40 !text-terracotta-deep" type="submit" aria-label="<%= t('form.delete') %>"><%- icon('trash') %></button>
+                </form>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <%- include('../../partials/pager', { result: result, path: '/admin/oeuvres' }) %>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('works.empty') %></h3>
+          <p class="mt-2 text-sm text-ink-soft"><%= t('admin.worksLede') %></p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

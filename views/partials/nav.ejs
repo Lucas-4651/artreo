@@ -1,0 +1,45 @@
+<header class="topbar" data-topbar>
+  <div class="wrap">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Art’reo — <%= t('nav.home') %>">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M6 24 16 8l10 16" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M10.5 24 16 15l5.5 9" fill="none" stroke="#A94227" stroke-width="1.6"/>
+          <path d="M3 27h26" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span>Art<span class="brand-apos">’</span>reo</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7" aria-label="<%= t('nav.menu') %>">
+        <a class="nav-link" href="/" <%= active('/') ? 'aria-current="page"' : '' %>><%= t('nav.home') %></a>
+        <a class="nav-link" href="/oeuvres" <%= active('/oeuvres') ? 'aria-current="page"' : '' %>><%= t('nav.works') %></a>
+        <a class="nav-link" href="/artistes" <%= active('/artistes') ? 'aria-current="page"' : '' %>><%= t('nav.artists') %></a>
+        <a class="nav-link" href="/a-propos" <%= active('/a-propos') ? 'aria-current="page"' : '' %>><%= t('nav.about') %></a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button type="button" class="icon-btn" data-open-search aria-label="<%= t('nav.search') %>">
+          <%- icon('search') %>
+        </button>
+
+        <form class="lang-toggle" method="post" action="/lang" aria-label="<%= t('nav.language') %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="next" value="<%= currentUrl %>">
+          <button type="submit" name="lang" value="fr" aria-pressed="<%= lang === 'fr' %>" aria-label="Français">FR</button>
+          <button type="submit" name="lang" value="mg" aria-pressed="<%= lang === 'mg' %>" aria-label="Malagasy">MG</button>
+        </form>
+
+        <% if (user) { %>
+          <a class="hidden md:inline-flex items-center gap-2" href="<%= user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/atelier' : '/moi' %>">
+            <img class="avatar avatar--sm" src="/avatar/<%= user.id %>" alt="" width="30" height="30" loading="lazy">
+            <span class="text-[0.625rem] font-semibold uppercase tracking-label"><%= t('nav.account') %></span>
+          </a>
+        <% } else { %>
+          <a class="btn btn--ghost btn--sm hidden md:inline-flex" href="/connexion"><%= t('nav.login') %></a>
+          <a class="btn btn--primary btn--sm hidden md:inline-flex" href="/rejoindre"><%= t('nav.register') %></a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</header>

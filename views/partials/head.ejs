@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><%= title ? `${title} — Art’reo` : 'Art’reo — L’art malgache, ensemble.' %></title>
+  <meta name="description" content="<%= typeof description !== 'undefined' && description ? description : t('meta.description') %>">
+  <meta name="theme-color" content="#F2E9DA">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="canonical" href="<%= site.url %><%= path %>">
+
+  <meta property="og:site_name" content="Art’reo">
+  <meta property="og:type" content="<%= page === 'work' ? 'article' : 'website' %>">
+  <meta property="og:title" content="<%= title || 'Art’reo' %>">
+  <meta property="og:description" content="<%= typeof description !== 'undefined' && description ? description : t('meta.description') %>">
+  <meta property="og:url" content="<%= site.url %><%= currentUrl %>">
+  <% if (typeof ogImage !== 'undefined' && ogImage) { %>
+  <meta property="og:image" content="<%= ogImage.startsWith('http') ? ogImage : site.url + ogImage %>">
+  <% } %>
+  <meta name="twitter:card" content="summary_large_image">
+
+  <meta name="csrf-token" content="<%= csrf %>">
+
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Art’reo">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <script src="/js/app.js" defer></script>
+</head>
+<body
+  class="page-<%= page || 'default' %>"
+  data-lang="<%= lang %>"
+  data-fav-on="<%= t('work.favorited') %>"
+  data-fav-off="<%= t('work.favorite') %>"
+  data-copied="<%= t('misc.copied') %>"
+  data-no-results="<%= t('form.noResults') %>"
+  data-action-error="<%= t('misc.actionError') %>"
+  data-install-ios="<%= t('misc.installIos') %>"
+  data-install-unavailable="<%= t('misc.installUnavailable') %>"
+  data-installed="<%= t('misc.installDone') %>"
+  data-works-label="<%= t('nav.works') %>"
+  data-artists-label="<%= t('nav.artists') %>"
+>
+  <a class="skip-link" href="#main"><%= t('nav.skip') %></a>
+
+  <% const toast = typeof flash !== 'undefined' ? flash : null; %>
+  <div class="toast <%= toast && toast.type === 'error' ? 'toast--error' : '' %>" data-toast role="status" aria-live="polite">
+    <%- icon(toast && toast.type === 'error' ? 'alert' : 'check') %>
+    <span><%= toast ? toast.text : '' %></span>
+  </div>
+
+  <div class="offline-badge" data-offline-badge><%= t('misc.offlineBadge') %></div>

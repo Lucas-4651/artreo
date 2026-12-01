@@ -1,0 +1,119 @@
+  <footer class="mt-auto border-t border-ink/15 bg-bone/60">
+    <div class="wrap section !pb-10 !pt-12">
+      <div class="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <a class="brand" href="/" aria-label="Art’reo">
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="1" y="1" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M6 24 16 8l10 16" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10.5 24 16 15l5.5 9" fill="none" stroke="#A94227" stroke-width="1.6"/>
+              <path d="M3 27h26" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+            <span>Art<span class="brand-apos">’</span>reo</span>
+          </a>
+          <p class="mt-4 max-w-[34ch] text-sm leading-relaxed text-ink-soft"><%= t('misc.footerTagline') %></p>
+          <p class="eyebrow mt-6"><%= t('misc.madeIn') %></p>
+        </div>
+
+        <nav aria-label="<%= t('nav.menu') %>">
+          <p class="eyebrow mb-3"><%= t('nav.menu') %></p>
+          <ul class="space-y-2 text-sm">
+            <li><a class="hover:text-terracotta" href="/oeuvres"><%= t('nav.works') %></a></li>
+            <li><a class="hover:text-terracotta" href="/artistes"><%= t('nav.artists') %></a></li>
+            <li><a class="hover:text-terracotta" href="/a-propos"><%= t('nav.about') %></a></li>
+            <li><a class="hover:text-terracotta" href="/rejoindre"><%= t('nav.register') %></a></li>
+          </ul>
+        </nav>
+
+        <div>
+          <p class="eyebrow mb-3"><%= t('misc.contact') %></p>
+          <ul class="space-y-2 text-sm">
+            <li><a class="hover:text-terracotta" href="/a-propos#contact"><%= t('misc.contact') %></a></li>
+            <li><a class="hover:text-terracotta" href="/a-propos#manifeste"><%= t('home.manifesto') %></a></li>
+            <li><button type="button" class="hover:text-terracotta text-left" data-install><%= t('nav.install') %></button></li>
+          </ul>
+          <p class="mt-6 text-[0.6875rem] leading-relaxed text-ink-soft/80">
+            <%= t('misc.footerRights') %> · <%= year %>
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-ink/12 pt-5">
+        <p class="eyebrow"><%= t('misc.footerRights') %></p>
+        <p class="eyebrow">FR · MG</p>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="<%= t('nav.menu') %>">
+    <a href="/" <%= active('/') ? 'aria-current="page"' : '' %>>
+      <%- icon('home') %>
+      <span><%= t('nav.home') %></span>
+    </a>
+    <a href="/oeuvres" <%= active('/oeuvres') ? 'aria-current="page"' : '' %>>
+      <%- icon('grid') %>
+      <span><%= t('nav.works') %></span>
+    </a>
+    <a href="/oeuvres" data-open-search>
+      <%- icon('search') %>
+      <span><%= t('nav.search') %></span>
+    </a>
+    <a href="/artistes" <%= active('/artistes') ? 'aria-current="page"' : '' %>>
+      <%- icon('users') %>
+      <span><%= t('nav.artists') %></span>
+    </a>
+    <% if (user) { %>
+      <a href="<%= user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/atelier' : '/moi' %>" <%= active('/moi') || active('/atelier') || active('/admin') || active('/messages') ? 'aria-current="page"' : '' %>>
+        <%- icon('user') %>
+        <span><%= t('nav.account') %></span>
+        <% if (unread > 0) { %><span class="dot" aria-hidden="true"></span><span class="sr-only"><%= t('dash.unread', { n: unread }) %></span><% } %>
+      </a>
+    <% } else { %>
+      <a href="/connexion">
+        <%- icon('user') %>
+        <span><%= t('nav.login') %></span>
+      </a>
+    <% } %>
+  </nav>
+
+  <div class="install-banner" data-install-banner>
+    <div class="min-w-0 flex-1">
+      <p class="text-[0.8125rem] font-semibold text-bone"><%= t('misc.installTitle') %></p>
+      <p><%= t('misc.installBody') %></p>
+    </div>
+    <button type="button" class="btn btn--light btn--sm" data-install-accept><%= t('misc.installCta') %></button>
+    <button type="button" class="icon-btn !h-9 !w-9 !border-bone/30 !text-bone" data-install-dismiss aria-label="<%= t('misc.installLater') %>">
+      <%- icon('x') %>
+    </button>
+  </div>
+
+  <div class="sheet search-sheet" data-sheet="search" data-open="false">
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="<%= t('nav.search') %>">
+      <div class="wrap">
+        <form action="/oeuvres" method="get" role="search" class="flex items-end gap-2" data-search-form>
+          <label class="field flex-1">
+            <span class="field-label"><%= t('nav.search') %></span>
+            <input class="input" type="search" name="q" autocomplete="off" placeholder="<%= t('works.searchPlaceholder') %>" data-search-input>
+          </label>
+          <button class="btn btn--primary" type="submit"><%= t('nav.search') %></button>
+          <button class="icon-btn" type="button" data-close-sheet aria-label="<%= t('misc.close') %>">
+            <%- icon('x') %>
+          </button>
+        </form>
+        <div class="mt-5" data-search-results aria-live="polite"></div>
+        <div class="mt-6 border-t border-ink/12 pt-5">
+          <p class="eyebrow mb-3"><%= t('works.category') %></p>
+          <div class="flex flex-wrap gap-2">
+            <a class="chip" href="/oeuvres"><%= t('works.all') %></a>
+            <% navCategories.forEach(function (cat) { %>
+              <a class="chip" href="/oeuvres?categorie=<%= cat.slug %>"><%= pick(cat, 'name', lang) %></a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

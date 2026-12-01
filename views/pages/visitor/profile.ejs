@@ -1,0 +1,148 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="border-b border-ink/15 pb-5">
+        <p class="eyebrow"><%= t('dash.visitorSpace') %></p>
+        <h1 class="dash-title mt-2 font-display"><%= t('dash.myProfile') %></h1>
+      </header>
+
+      <form class="mt-6 grid gap-8" method="post" action="/moi/profil" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+        <section>
+          <p class="eyebrow"><%= t('form.avatar') %> · <%= t('form.coverArtist') %></p>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            <div class="panel panel--pad">
+              <div class="flex items-center gap-4">
+                <img class="avatar avatar--lg" src="<%= values.avatar || `/avatar/${user.id}` %>" alt="" width="80" height="80">
+                <div class="min-w-0">
+                  <label class="btn btn--sm cursor-pointer">
+                    <%- icon('upload') %> <span><%= t('form.avatar') %></span>
+                    <input class="sr-only" type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/avif" data-resize>
+                  </label>
+                  <% if (values.avatar) { %>
+                    <label class="mt-2 flex items-center gap-2 text-xs text-ink-soft">
+                      <input type="checkbox" name="remove_avatar" value="1" class="accent-terracotta">
+                      <%= t('form.removeImage') %>
+                    </label>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel panel--pad">
+              <p class="field-label"><%= t('form.coverArtist') %></p>
+              <% if (values.cover) { %>
+                <img class="mt-2 aspect-[16/9] w-full border border-ink/15 object-cover" src="<%= values.cover %>" alt="">
+              <% } else { %>
+                <div class="weave mt-2 grid aspect-[16/9] w-full place-items-center border border-ink/15 text-ink-soft/50" aria-hidden="true"><%- icon('image', 'w-8 h-8') %></div>
+              <% } %>
+              <label class="btn btn--sm mt-3 cursor-pointer">
+                <%- icon('upload') %> <span><%= t('form.coverArtist') %></span>
+                <input class="sr-only" type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" data-resize>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-grid">
+          <label class="field">
+            <span class="field-label"><%= t('auth.name') %> <span class="req">*</span></span>
+            <input class="input" type="text" name="name" value="<%= values.name || '' %>" minlength="2" maxlength="80" required
+                   <%= errors.name ? 'aria-invalid="true"' : '' %>>
+            <% if (errors.name) { %><span class="field-error"><%= errors.name %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.city') %></span>
+            <input class="input" type="text" name="city" value="<%= values.city || '' %>" maxlength="80" autocomplete="address-level2">
+            <% if (errors.city) { %><span class="field-error"><%= errors.city %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.phone') %></span>
+            <input class="input" type="tel" name="phone" value="<%= values.phone || '' %>" maxlength="40" autocomplete="tel" inputmode="tel">
+            <% if (errors.phone) { %><span class="field-error"><%= errors.phone %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.website') %></span>
+            <input class="input" type="url" name="website" value="<%= values.website || '' %>" maxlength="200" placeholder="https://" inputmode="url">
+            <% if (errors.website) { %><span class="field-error"><%= errors.website %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.instagram') %></span>
+            <input class="input" type="text" name="instagram" value="<%= values.instagram || '' %>" maxlength="100" placeholder="@">
+            <% if (errors.instagram) { %><span class="field-error"><%= errors.instagram %></span><% } %>
+          </label>
+
+          <label class="field">
+            <span class="field-label"><%= t('form.facebook') %></span>
+            <input class="input" type="text" name="facebook" value="<%= values.facebook || '' %>" maxlength="100">
+            <% if (errors.facebook) { %><span class="field-error"><%= errors.facebook %></span><% } %>
+          </label>
+
+          <label class="field span-2">
+            <span class="field-label"><%= t('form.bio') %></span>
+            <textarea class="textarea" name="bio" rows="4" maxlength="1200"><%= values.bio || '' %></textarea>
+            <% if (errors.bio) { %><span class="field-error"><%= errors.bio %></span><% } %>
+          </label>
+
+          <label class="field span-2">
+            <span class="field-label"><%= t('form.bioMg') %></span>
+            <textarea class="textarea" name="bio_mg" rows="4" maxlength="1200" lang="mg"><%= values.bio_mg || '' %></textarea>
+            <% if (errors.bio_mg) { %><span class="field-error"><%= errors.bio_mg %></span><% } %>
+          </label>
+        </section>
+
+        <div class="flex flex-wrap gap-3">
+          <button class="btn btn--primary" type="submit"><%- icon('check') %> <%= t('form.save') %></button>
+          <a class="btn" href="/moi"><%= t('form.cancel') %></a>
+        </div>
+      </form>
+
+      <section class="mt-12 grid gap-6 border-t border-ink/15 pt-8 lg:grid-cols-2">
+        <div class="panel panel--pad">
+          <h2 class="font-display text-xl"><%= t('form.changePassword') %></h2>
+          <form class="mt-4 grid gap-3" method="post" action="/moi/mot-de-passe">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="field">
+              <span class="field-label"><%= t('form.currentPassword') %></span>
+              <input class="input" type="password" name="current" autocomplete="current-password" required>
+            </label>
+            <label class="field">
+              <span class="field-label"><%= t('form.newPassword') %></span>
+              <input class="input" type="password" name="password" autocomplete="new-password" minlength="8" required>
+            </label>
+            <label class="field">
+              <span class="field-label"><%= t('form.confirmPassword') %></span>
+              <input class="input" type="password" name="confirm" autocomplete="new-password" minlength="8" required>
+            </label>
+            <button class="btn btn--sm mt-1" type="submit"><%- icon('settings') %> <%= t('form.save') %></button>
+          </form>
+        </div>
+
+        <div class="panel panel--pad !border-terracotta/40">
+          <h2 class="font-display text-xl text-terracotta-deep"><%= t('form.delete') %></h2>
+          <p class="mt-2 text-xs leading-relaxed text-ink-soft"><%= t('auth.forgotHint') %></p>
+          <form class="mt-4 grid gap-3" method="post" action="/moi/supprimer" data-confirm="<%= t('form.confirmDelete') %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <label class="field">
+              <span class="field-label"><%= t('auth.password') %></span>
+              <input class="input" type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button class="btn btn--sm !border-terracotta !text-terracotta-deep" type="submit"><%- icon('trash') %> <%= t('form.delete') %></button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

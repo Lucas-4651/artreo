@@ -1,0 +1,31 @@
+{
+  "name": "artreo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Art'reo — galerie d'art communautaire malgache",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "dev": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --watch server.js",
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server.js",
+    "build:css": "tailwindcss -i ./src/input.css -o ./public/css/app.css --minify",
+    "dev:css": "tailwindcss -i ./src/input.css -o ./public/css/app.css --watch",
+    "db:seed": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/seed.js",
+    "db:reset": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/seed.js --reset",
+    "icons": "node scripts/make-icons.mjs",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "art": "node scripts/make-artworks.mjs",
+    "check": "find src scripts -name '*.js' -o -name '*.mjs' | xargs -n1 node --check && node --check server.js",
+    "setup": "npm run fonts && npm run icons && npm run art && npm run build:css && npm run db:seed"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

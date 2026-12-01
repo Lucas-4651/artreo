@@ -1,0 +1,80 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.artistSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.myWorks') %></h1>
+        </div>
+        <a class="btn btn--primary btn--sm" href="/atelier/oeuvres/nouvelle"><%- icon('plus') %> <%= t('dash.newWork') %></a>
+      </header>
+
+      <div class="mt-5 flex flex-wrap gap-2">
+        <a class="chip" href="/atelier/oeuvres" <%= !status ? 'aria-current="true"' : '' %>><%= t('works.all') %></a>
+        <a class="chip" href="/atelier/oeuvres?statut=published" <%= status === 'published' ? 'aria-current="true"' : '' %>><%= t('dash.published') %></a>
+        <a class="chip" href="/atelier/oeuvres?statut=draft" <%= status === 'draft' ? 'aria-current="true"' : '' %>><%= t('dash.drafts') %></a>
+        <a class="chip" href="/atelier/oeuvres?statut=archived" <%= status === 'archived' ? 'aria-current="true"' : '' %>><%= t('form.archived') %></a>
+      </div>
+
+      <% if (works.length) { %>
+        <div class="mt-6 divide-y divide-ink/12">
+          <% works.forEach(function (work) { %>
+            <article class="flex flex-wrap items-center gap-4 py-4 sm:flex-nowrap">
+              <a class="w-20 flex-none sm:w-24" href="/atelier/oeuvres/<%= work.id %>">
+                <% if (work.cover) { %>
+                  <img class="aspect-square w-full border border-ink/15 object-cover" src="<%= work.cover %>" alt="" loading="lazy">
+                <% } else { %>
+                  <span class="grid aspect-square w-full place-items-center border border-ink/15 bg-paper-deep text-ink-soft/40" aria-hidden="true"><%- icon('image') %></span>
+                <% } %>
+              </a>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="badge badge--<%= work.status %>"><%= t(`form.${work.status === 'published' ? 'publishedLabel' : work.status === 'draft' ? 'draft' : 'archived'}`) %></span>
+                  <% if (work.featured) { %><span class="badge badge--published"><%- icon('star', 'w-3 h-3') %> <%= t('admin.featured') %></span><% } %>
+                  <span class="text-[0.6875rem] uppercase tracking-label text-ink-soft"><%= work.year || '—' %></span>
+                </div>
+                <h2 class="mt-1 truncate font-display text-xl leading-tight"><a class="hover:text-terracotta" href="/atelier/oeuvres/<%= work.id %>"><%= pick(work, 'title', lang) %></a></h2>
+                <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] uppercase tracking-label text-ink-soft">
+                  <span><%= t('work.views', { n: work.views }) %></span>
+                  <span><%= t('dash.totalFavorites') %> <%= work.fav_count %></span>
+                  <span><%= t('dash.totalComments') %> <%= work.comment_count %></span>
+                  <span><%= t('form.images') %> <%= work.image_count %></span>
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <a class="btn btn--sm" href="/atelier/oeuvres/<%= work.id %>"><%- icon('edit') %> <%= t('form.edit') %></a>
+                <% if (work.status === 'published') { %>
+                  <a class="btn btn--sm !border-ink/20" href="/oeuvres/<%= work.slug %>"><%- icon('eye') %></a>
+                <% } %>
+                <form method="post" action="/atelier/oeuvres/<%= work.id %>/statut">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="return_to" value="/atelier/oeuvres<%= status ? `?statut=${status}` : '' %>">
+                  <input type="hidden" name="action" value="<%= work.status === 'published' ? 'draft' : 'publish' %>">
+                  <button class="btn btn--sm" type="submit">
+                    <%- icon(work.status === 'published' ? 'eyeOff' : 'check') %>
+                    <%= t(work.status === 'published' ? 'form.unpublish' : 'form.publish') %>
+                  </button>
+                </form>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('dash.noActivity') %></h3>
+          <p class="mx-auto mt-2 max-w-[38ch] text-sm text-ink-soft"><%= t('artist.noWorks') %></p>
+          <a class="btn btn--primary mt-6" href="/atelier/oeuvres/nouvelle"><%- icon('plus') %> <%= t('dash.newWork') %></a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

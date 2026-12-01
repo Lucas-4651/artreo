@@ -1,0 +1,100 @@
+name: Android APK (Capacitor)
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: URL HTTPS de l’application déployée
+        required: true
+        default: https://artreo.mg
+      version_name:
+        description: Version affichée
+        required: false
+        default: 1.0.0
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Construire l’APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Installer le SDK Android
+        uses: android-actions/setup-android@v3
+
+      - name: Installer les composants Android
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Installer les dépendances du site
+        run: npm ci
+
+      - name: Préparer le projet Capacitor
+        env:
+          CAPACITOR_SERVER_URL: ${{ github.event.inputs.server_url || 'https://artreo.mg' }}
+          CAPACITOR_VERSION: ${{ github.event.inputs.version_name || '1.0.0' }}
+        run: |
+          mkdir -p android-app
+          cd android-app
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+          node ../scripts/gen-capacitor-config.mjs
+          npx cap add android
+          npx cap sync android
+
+      - name: Ajouter la signature (si les secrets existent)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        working-directory: android-app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/artreo.keystore
+          node ../scripts/patch-capacitor-signing.mjs
+
+      - name: Construire l’APK
+        working-directory: android-app/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "${ANDROID_KEYSTORE_PASSWORD}" ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
+
+      - name: Publier l’APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: artreo-capacitor-apk
+          path: |
+            android-app/android/app/build/outputs/apk/release/*.apk
+            android-app/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30

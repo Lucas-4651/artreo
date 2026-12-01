@@ -1,0 +1,84 @@
+<%- include('../partials/head') %>
+<%- include('../partials/nav') %>
+
+<main id="main" class="wrap auth-shell">
+  <aside class="auth-art weave" aria-hidden="true">
+    <p class="eyebrow eyebrow--light"><%= t('home.joinTitle') %></p>
+    <div>
+      <p class="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] leading-[0.94] tracking-[-0.04em] text-bone">
+        <%= t('home.joinBody') %>
+      </p>
+    </div>
+    <ul class="space-y-2 text-xs text-bone/70">
+      <li class="flex gap-2"><%- icon('check', 'w-4 h-4 text-ochre') %> <%= t('home.manifestoPoint1') %></li>
+      <li class="flex gap-2"><%- icon('check', 'w-4 h-4 text-ochre') %> <%= t('home.manifestoPoint2') %></li>
+      <li class="flex gap-2"><%- icon('check', 'w-4 h-4 text-ochre') %> <%= t('home.manifestoPoint3') %></li>
+    </ul>
+  </aside>
+
+  <section class="mx-auto w-full max-w-md">
+    <p class="eyebrow"><%= t('nav.register') %></p>
+    <h1 class="mt-2 font-display text-[clamp(2rem,6vw,3rem)] leading-[0.95] tracking-[-0.035em]"><%= t('auth.registerTitle') %></h1>
+    <p class="mt-3 text-sm leading-relaxed text-ink-soft"><%= t('auth.registerLede') %></p>
+
+    <form class="mt-6 grid gap-4" method="post" action="/auth/rejoindre" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+      <label class="field">
+        <span class="field-label"><%= t('auth.name') %></span>
+        <input class="input" type="text" name="name" value="<%= values.name || '' %>" autocomplete="name" minlength="2" maxlength="80" required autofocus
+               <%= errors.name ? 'aria-invalid="true"' : '' %>>
+        <% if (errors.name) { %><span class="field-error"><%= errors.name %></span><% } %>
+      </label>
+
+      <label class="field">
+        <span class="field-label"><%= t('auth.email') %></span>
+        <input class="input" type="email" name="email" value="<%= values.email || '' %>" autocomplete="email" inputmode="email" required
+               <%= errors.email ? 'aria-invalid="true"' : '' %>>
+        <% if (errors.email) { %><span class="field-error"><%= errors.email %></span><% } %>
+      </label>
+
+      <label class="field">
+        <span class="field-label"><%= t('auth.password') %></span>
+        <input class="input" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="200" required
+               <%= errors.password ? 'aria-invalid="true"' : '' %>>
+        <span class="field-hint"><%= t('auth.passwordHint') %></span>
+        <% if (errors.password) { %><span class="field-error"><%= errors.password %></span><% } %>
+      </label>
+
+      <fieldset class="field">
+        <legend class="field-label"><%= t('auth.accountType') %></legend>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+          <label class="radio-card">
+            <input type="radio" name="role" value="visitor" <%= (values.role || 'visitor') === 'visitor' ? 'checked' : '' %>>
+            <span>
+              <span class="block text-sm font-semibold"><%= t('auth.asVisitor') %></span>
+              <span class="mt-0.5 block text-xs leading-snug text-ink-soft"><%= t('home.communityBody') %></span>
+            </span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="role" value="artist" <%= values.role === 'artist' ? 'checked' : '' %>>
+            <span>
+              <span class="block text-sm font-semibold"><%= t('auth.asArtist') %></span>
+              <span class="mt-0.5 block text-xs leading-snug text-ink-soft"><%= t('home.joinBody') %></span>
+            </span>
+          </label>
+        </div>
+        <% if (errors.role) { %><span class="field-error"><%= errors.role %></span><% } %>
+      </fieldset>
+
+      <button class="btn btn--primary btn--block mt-1" type="submit">
+        <%- icon('plus') %> <%= t('auth.submitRegister') %>
+      </button>
+
+      <p class="text-xs leading-relaxed text-ink-soft/80"><%= t('auth.terms') %></p>
+    </form>
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink/12 pt-5 text-sm">
+      <p class="text-ink-soft"><%= t('auth.haveAccount') %></p>
+      <a class="link-arrow" href="/connexion"><%= t('nav.login') %> <%- icon('arrowRight') %></a>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

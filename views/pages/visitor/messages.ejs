@@ -1,0 +1,56 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/nav') %>
+
+<main id="main" class="wrap py-8 sm:py-12">
+  <div class="dash">
+    <%- include('../../partials/dash-nav') %>
+
+    <div class="min-w-0">
+      <header class="flex flex-wrap items-end justify-between gap-4 border-b border-ink/15 pb-5">
+        <div>
+          <p class="eyebrow"><%= t('dash.visitorSpace') %></p>
+          <h1 class="dash-title mt-2 font-display"><%= t('dash.messages') %></h1>
+        </div>
+        <div class="flex gap-1 border border-ink/20 p-1" role="tablist" aria-label="<%= t('dash.messages') %>">
+          <a class="btn btn--sm <%= box === 'inbox' ? 'btn--primary' : '!border-0' %>" role="tab" aria-selected="<%= box === 'inbox' %>" href="/messages">
+            <%= t('msg.inbox') %> <% if (unread > 0) { %><span class="pill-count"><%= unread %></span><% } %>
+          </a>
+          <a class="btn btn--sm <%= box === 'sent' ? 'btn--primary' : '!border-0' %>" role="tab" aria-selected="<%= box === 'sent' %>" href="/messages?box=sent">
+            <%= t('msg.sent') %>
+          </a>
+        </div>
+      </header>
+
+      <% if (messages.length) { %>
+        <div class="mt-6 divide-y divide-ink/12">
+          <% messages.forEach(function (message) { %>
+            <a class="flex items-start gap-4 py-4 transition-colors hover:bg-bone/60" href="/messages/<%= message.id %>">
+              <img class="avatar avatar--sm mt-0.5 flex-none" src="<%= message.other_avatar || `/avatar/${message.from_user_id === user.id ? message.to_artist_id : message.from_user_id}` %>" alt="" width="34" height="34" loading="lazy">
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span class="text-sm font-semibold"><%= message.other_name %></span>
+                  <span class="comment-time"><%= timeAgo(message.created_at, lang) %></span>
+                  <% if (box === 'inbox' && !message.read_at) { %><span class="badge badge--published"><%= t('msg.unread') %></span><% } %>
+                </span>
+                <span class="mt-1 block truncate text-sm text-ink"><%= message.subject || t('msg.noSubject') %></span>
+                <span class="mt-0.5 block truncate text-xs text-ink-soft"><%= truncate(message.body, 140) %></span>
+                <% if (message.artwork_title) { %>
+                  <span class="mt-1.5 inline-flex items-center gap-1 text-[0.6875rem] uppercase tracking-label text-terracotta"><%- icon('image', 'w-3.5 h-3.5') %> <%= message.artwork_title %></span>
+                <% } %>
+              </span>
+              <%- icon('chevronRight', 'mt-1 w-4 h-4 flex-none text-ink-soft/60') %>
+            </a>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty mt-8">
+          <h3><%= t('msg.empty') %></h3>
+          <p class="mx-auto mt-2 max-w-[40ch] text-sm text-ink-soft"><%= t('msg.emptyBody') %></p>
+          <a class="btn btn--primary mt-6" href="/artistes"><%= t('nav.artists') %></a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
