@@ -21,7 +21,9 @@
   <% } %>
   <meta name="twitter:card" content="summary_large_image">
 
+  <% if (csrf) { %>
   <meta name="csrf-token" content="<%= csrf %>">
+  <% } %>
 
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/app.css">

@@ -16,6 +16,8 @@ const homeFor = (role) => (role === 'admin' ? '/admin' : role === 'artist' ? '/a
 
 router.get('/connexion', (req, res) => {
   if (req.user) return res.redirect(homeFor(req.user.role));
+  // Contient un jeton CSRF : jamais mis en cache (ni navigateur, ni proxy).
+  res.set('Cache-Control', 'private, no-store');
   res.render('pages/login', {
     title: t(req.lang, 'auth.loginTitle'),
     page: 'auth',
@@ -27,6 +29,7 @@ router.get('/connexion', (req, res) => {
 
 router.get('/rejoindre', (req, res) => {
   if (req.user) return res.redirect(homeFor(req.user.role));
+  res.set('Cache-Control', 'private, no-store');
   res.render('pages/register', {
     title: t(req.lang, 'auth.registerTitle'),
     page: 'auth',
@@ -132,6 +135,8 @@ router.post(
 router.post('/auth/sortir', (req, res) => {
   destroySession(req.sessionToken);
   clearSessionCookie(req, res);
+  // Le jeton CSRF tourne à chaque déconnexion (pas de réutilisation).
+  res.clearCookie('artreo_csrf', { path: '/' });
   res.flash('flash.logoutOk');
   res.redirect('/');
 });

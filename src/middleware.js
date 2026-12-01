@@ -86,7 +86,18 @@ const sessionUser = (req, res, next) => {
   next();
 };
 
+// Le jeton CSRF n'est émis que là où il sert : pages authentifiées (formulaires,
+// en-tête X-CSRF-Token) et formulaires de connexion / inscription. Les pages
+// publiques restent ainsi sans jeton et donc sûres à mettre en cache.
+const ANON_CSRF_PATHS = new Set(['/connexion', '/rejoindre']);
+
 const ensureCsrf = (req, res, next) => {
+  if (!req.user && !ANON_CSRF_PATHS.has(req.path)) {
+    req.csrfToken = null;
+    res.locals.csrf = null;
+    return next();
+  }
+
   let token = req.cookies[CSRF_COOKIE];
   if (!token || token.length < 20) {
     token = crypto.randomBytes(24).toString('hex');

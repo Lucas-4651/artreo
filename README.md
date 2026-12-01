@@ -377,7 +377,7 @@ encore lié comme Blueprint. Un `render blueprint launch` créera un second serv
 
 - Mots de passe : **scrypt** (`node:crypto`), sel aléatoire, comparaison à temps constant.
 - Sessions : jeton aléatoire 32 octets, stocké **haché** (SHA-256) en base, cookie `HttpOnly` + `SameSite=Lax` + `Secure` en HTTPS, expiration 30 jours.
-- CSRF : double-submit cookie (`artreo_csrf`) + champ `_csrf` ou en-tête `X-CSRF-Token`. Les formulaires multipart sont vérifiés après multer.
+- CSRF : double-submit cookie (`artreo_csrf`, `HttpOnly`) + champ `_csrf` ou en-tête `X-CSRF-Token`. Les formulaires multipart sont vérifiés après multer. Le jeton n’est émis que sur les pages qui en ont besoin (session connectée, `/connexion`, `/rejoindre`) : les pages publiques n’en contiennent aucun et restent cacheables ; ces deux pages sont en `no-store` ; le jeton tourne à la déconnexion.
 - Cap CSP strict : `script-src 'self'`, aucun script inline. Les données passent par des attributs `data-*`.
 - En-têtes : `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
 - Uploads : 8 Mo max, types autorisés (JPEG, PNG, WebP, AVIF), vérification des octets magiques, noms générés.
