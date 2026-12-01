@@ -2,6 +2,9 @@
 
 **La galerie communautaire de l’art malgache.** Une application web mobile-first, bilingue français / malgache, installable comme application (PWA) et empaquetable en APK Android.
 
+> **Démo en ligne : <https://artreo.onrender.com>** — offre Render gratuite (voir [Déploiement](#déploiement)).
+> Comptes de démo, mot de passe **`Artreo-Lamba-2026`** sur cette instance.
+
 Le parti pris visuel — **« Lamba & Terre »** — associe terre cuite, ocre et indigo profond, un grain de raphia, une serif éditoriale (Fraunces) et un grotesque sobre (Instrument Sans). Pas de dégradé violet, pas de carte générique : une galerie qui ressemble à un lieu, pas à un modèle.
 
 ---
@@ -100,11 +103,13 @@ cp .env.example .env
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `SITE_URL` | `http://localhost:3000` | Liens canoniques, sitemap, partages |
+| `NODE_ENV` | `development` | `production` en ligne (cache, cookies `Secure`, logs) |
 | `PORT` | `3000` | Port HTTP |
 | `HOST` | `0.0.0.0` | Interface d’écoute |
 | `DATA_DIR` | `./data` | Dossier de la base SQLite |
 | `UPLOAD_DIR` | `./public/uploads` | Dossier des images envoyées |
 | `SEED_PASSWORD` | `artreo2026` | Mot de passe des comptes de démo |
+| `SEED_ON_BOOT` | — | `1` : insère les données de démo au démarrage du conteneur si la base est vide |
 | `TWA_PACKAGE_NAME` | — | Package Android pour `assetlinks.json` |
 | `TWA_SHA256` | — | Empreinte de signature (une ou plusieurs, séparées par des virgules) |
 
@@ -112,7 +117,9 @@ cp .env.example .env
 
 ## Comptes de démonstration
 
-Mot de passe par défaut : **`artreo2026`** (modifiable avec `SEED_PASSWORD`).
+Mot de passe par défaut en local : **`artreo2026`** (modifiable avec `SEED_PASSWORD`).
+Sur l’instance en ligne <https://artreo.onrender.com>, `SEED_PASSWORD` est défini :
+le mot de passe est **`Artreo-Lamba-2026`**.
 
 | Rôle | E-mail |
 |---|---|
@@ -143,6 +150,16 @@ La base de démonstration contient 5 catégories, 17 œuvres (dont 2 brouillons)
 | `npm run fonts` | Télécharge et auto-héberge les polices |
 | `npm run check` | Vérifie la syntaxe de tous les fichiers JS |
 | `npm run setup` | Tout installer : fonts + icons + art + CSS + données |
+
+Scripts d’appoint (utilisés par la CI Android, pas par le développement quotidien) :
+
+| Script | Rôle |
+|---|---|
+| `scripts/dev-tunnel.sh` | Serveur + tunnel Cloudflare jetable, affiche l’URL publique |
+| `scripts/gen-capacitor-config.mjs` | Écrit `capacitor.config.json` pour le workflow Capacitor |
+| `scripts/gen-twa-manifest.mjs` | Écrit `twa-manifest.json` pour Bubblewrap |
+| `scripts/patch-capacitor-signing.mjs` | Branche la signature de release dans `build.gradle` |
+| `scripts/print-assetlinks.mjs` | Affiche l’empreinte SHA-256 du keystore pour `TWA_SHA256` |
 
 ---
 
@@ -176,8 +193,13 @@ La base de démonstration contient 5 catégories, 17 œuvres (dont 2 brouillons)
 │   ├── sw.js                 # service worker
 │   ├── manifest.webmanifest  # manifeste PWA
 │   └── uploads/              # images utilisateurs (ignoré par git)
-├── scripts/                  # générateurs (icônes, art, polices, Android)
-└── .github/workflows/        # APK Capacitor + TWA Bubblewrap
+├── scripts/                  # générateurs (icônes, art, polices, tunnel, Android)
+├── .github/workflows/        # APK Capacitor + TWA Bubblewrap
+├── Dockerfile                # image Node 22 non-root, disque /data
+├── docker-entrypoint.sh      # prépare le volume puis lance l’app
+├── render.yaml               # déploiement Render (gratuit ou Starter + disque)
+├── fly.toml                  # déploiement Fly.io (volume persistant)
+└── .env.example              # toutes les variables documentées
 ```
 
 ---
@@ -205,7 +227,7 @@ Deux workflows GitHub Actions sont fournis. Les deux se lancent manuellement (`w
 
 `.github/workflows/android-capacitor.yml`
 
-L’application Android charge l’URL publique d’Art’reo (pas de site embarqué à reconstruire). Lance le workflow avec `server_url` (HTTPS) et récupère l’artefact `artreo-capacitor-apk`.
+L’application Android charge l’URL publique d’Art’reo (pas de site embarqué à reconstruire). Lance le workflow avec `server_url` (HTTPS) et récupère l’artefact `artreo-capacitor-apk`. La valeur par défaut est `https://artreo.onrender.com`.
 
 - Sans secrets : APK **debug**, installable directement.
 - Avec les secrets de signature : APK **release** signé.
@@ -231,7 +253,7 @@ base64 -w0 artreo.keystore > artreo.keystore.b64
 
 `.github/workflows/android-twa.yml`
 
-Construit un APK et un AAB signés à partir du site déployé. Prérequis : un domaine HTTPS et les secrets suivants.
+Construit un APK et un AAB signés à partir du site déployé. Prérequis : un domaine HTTPS **qui sert `/.well-known/assetlinks.json`** (le domaine Render actuel convient) et les secrets suivants.
 
 | Secret | Contenu |
 |---|---|
@@ -255,6 +277,10 @@ TWA_SHA256=AA:BB:CC:...
 ---
 
 ## Déploiement
+
+**Instance en ligne : <https://artreo.onrender.com>** (Render, offre gratuite). Voir [Render](#render) pour les détails et le passage à un disque persistant.
+
+Règles générales :
 
 1. **HTTPS obligatoire** (PWA, cookies `Secure`, service worker). Un reverse proxy Caddy / Nginx convient.
 2. **Disque persistant** pour `DATA_DIR` et `UPLOAD_DIR`. Sans cela, la base et les images disparaissent à chaque redéploiement.
@@ -298,7 +324,7 @@ Le script démarre le serveur puis un tunnel Cloudflare rapide, et affiche une U
 avec le terminal. C’est suffisant pour installer la PWA et tester l’APK, pas pour
 une mise en production durable.
 
-### Fly.io (CLI déjà configurée)
+### Fly.io (alternative, non utilisée)
 
 ```bash
 fly launch --copy-config --no-deploy
@@ -330,6 +356,16 @@ Variables à définir dans le tableau de bord : `SITE_URL`, `SEED_PASSWORD`, `SE
 `DATA_DIR=/data`, `UPLOAD_DIR=/data/uploads`.
 
 Le service redéploie automatiquement à chaque `git push` sur `main`.
+
+| Détail | Valeur |
+|---|---|
+| URL | <https://artreo.onrender.com> |
+| Dashboard | <https://dashboard.render.com/web/srv-dc7acjt9el5s73ctlnh0> |
+| Région / plan | Francfort (`frankfurt`) / `free` |
+| Runtime | Docker (`Dockerfile`), health check sur `/` |
+
+Le service a été créé via l’API Render : `render.yaml` sert de référence mais n’est pas
+encore lié comme Blueprint. Un `render blueprint launch` créera un second service.
 
 > En gratuit, Render endort le service après ~15 min d'inactivité : la première
 > requête suivante prend 30–60 s. Et **le mot de passe des comptes de démo est celui

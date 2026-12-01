@@ -6,7 +6,7 @@ on:
       server_url:
         description: URL HTTPS de l’application déployée
         required: true
-        default: https://artreo.mg
+        default: https://artreo.onrender.com
       version_name:
         description: Version affichée
         required: false
@@ -52,7 +52,7 @@ jobs:
 
       - name: Préparer le projet Capacitor
         env:
-          CAPACITOR_SERVER_URL: ${{ github.event.inputs.server_url || 'https://artreo.mg' }}
+          CAPACITOR_SERVER_URL: ${{ github.event.inputs.server_url || 'https://artreo.onrender.com' }}
           CAPACITOR_VERSION: ${{ github.event.inputs.version_name || '1.0.0' }}
         run: |
           mkdir -p android-app
