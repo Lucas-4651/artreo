@@ -150,8 +150,11 @@ router.get('/api/artistes/:id/musee', (req, res) => {
   const payload = works.map((w) => ({
     id: w.id,
     title: w.title,
+    title_mg: w.title_mg,
     slug: w.slug,
     cover: w.cover || `/avatar/${w.id}`,
+    description: pick(w, 'description', req.lang) || w.description_mg || '',
+    description_mg: w.description_mg || '',
   }));
 
   res.json({ ok: true, artist: { id: artist.id, name: artist.name }, works: payload });

@@ -5,14 +5,13 @@
  * Les pages privées (Cache-Control: private/no-store) ne sont jamais mises en cache.
  */
 
-const VERSION = 'artreo-v3';
+const VERSION = 'artreo-v4';
 const CACHE = `artreo-static-${VERSION}`;
 const OFFLINE_URL = '/hors-ligne';
 
 const PRECACHE = [
   '/css/app.css',
   '/css/fonts.css',
-  '/js/app.js',
   '/manifest.webmanifest',
   '/icons/favicon.svg',
   '/icons/icon-192.png',
@@ -94,6 +93,13 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));
+    return;
+  }
+
+  // Le JS de l'application doit toujours être récupéré frais (pas de cache SW)
+  // pour que les correctifs soient pris en compte immédiatement.
+  if (url.pathname === '/js/app.js') {
+    event.respondWith(fetch(request));
     return;
   }
 

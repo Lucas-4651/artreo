@@ -1649,6 +1649,11 @@
   transform: none;
 }
 
+.install-banner.is-closed {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 @media (min-width: 900px) {
   .install-banner {
     left: auto;
@@ -1858,11 +1863,73 @@
   border-radius: 2px;
 }
 
+/* Curseur quand le pointeur est verrouillé (regarder librement) */
+.canvas-pointer-lock,
+#musee.pointer-locked {
+  cursor: crosshair;
+}
+
 /* Masquer nav/footer quand le musée est actif (si besoin via JS) */
 body.musee-active .topbar,
 body.musee-active .bottom-nav,
 body.musee-active footer {
   display: none !important;
+}
+
+/* ---------- UI du musée (surcouche) ---------- */
+
+#musee-panel {
+  backdrop-filter: blur(8px);
+  background: rgba(250, 246, 236, 0.92);
+  border-color: var(--line);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.25);
+}
+
+#musee-panel button,
+#musee-panel a.btn {
+  font-size: 0.8125rem;
+}
+
+#musee-counter {
+  background: rgba(250, 246, 236, 0.7);
+}
+
+/* Bouton marche/arrêt états */
+#btn-musee-walk.bg-terracotta {
+  background-color: var(--terracotta);
+  color: var(--bone);
+}
+
+/* Plein écran */
+#musee.fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 50 !important;
+}
+
+/* ---------- Accessibilité / motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #musee-loading .animate-spin {
+    animation: none !important;
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 640px) {
+  #musee-panel {
+    width: calc(100vw - 1rem);
+    right: 0.5rem;
+    left: 0.5rem;
+    top: auto;
+    bottom: 1rem;
+    transform: none !important;
+    -webkit-transform: none !important;
+    -ms-transform: none !important;
+  }
 }
 
 /* --------------------------- Accessibilité / motion ------------------------ */
