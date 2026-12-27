@@ -218,7 +218,7 @@ Scripts d’appoint (utilisés par la CI Android, pas par le développement quot
 
 Le service worker ne s’enregistre qu’en HTTPS ou sur `localhost`.
 
-> **Note** : le bandeau d’installation PWA est actuellement désactivé (`hidden` sur `views/partials/footer.ejs`) en attente de corrections d’affichage. Pour le réactiver, retirer l’attribut `hidden` sur la balise `<div class="install-banner" data-install-banner>`.
+> **Note** : le bandeau d’installation PWA est activé. Il s’affiche au chargement (si l’application n’est pas déjà installée et que le refus n’a pas été mémorisé) et se ferme proprement via la croix ou après acceptation. Sur mobile, il glisse vers le bas puis est totalement retiré du flux (`display: none`) afin de ne pas masquer le menu de navigation en bas de l’écran.
 
 ---
 
