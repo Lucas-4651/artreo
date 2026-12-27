@@ -350,6 +350,15 @@
   } catch {
     dismissed = false;
   }
+
+  // Forcer l'affichage du banner pour les tests via ?install=1 ou ?show-install=1
+  const forceInstall = /[?&](install|show-install)(=1|&|$)/.test(location.search);
+  if (forceInstall) {
+    dismissed = false;
+    try { localStorage.removeItem(DISMISS_KEY); } catch {}
+    console.log('[install] affichage forcé via URL');
+  }
+
   console.log('[install] script chargé, dismissed=', dismissed);
 
   const getInstallBanner = () => document.querySelector('[data-install-banner]');
