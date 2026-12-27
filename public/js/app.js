@@ -350,18 +350,22 @@
   } catch {
     dismissed = false;
   }
+  console.log('[install] script chargé, dismissed=', dismissed);
 
   const getInstallBanner = () => document.querySelector('[data-install-banner]');
 
   const showInstallBanner = () => {
     const banner = getInstallBanner();
-    if (!banner || dismissed) return;
+    if (!banner) { console.log('[install] banner introuvable'); return; }
+    if (dismissed) { console.log('[install] déjà dismissé'); return; }
+    console.log('[install] affichage du banner');
     banner.classList.add('is-visible');
   };
 
   const hideInstallBanner = () => {
     const banner = getInstallBanner();
-    if (!banner) return;
+    if (!banner) { console.log('[install] banner introuvable pour masquer'); return; }
+    console.log('[install] masquage du banner');
     banner.classList.remove('is-visible');
     try {
       localStorage.setItem(DISMISS_KEY, '1');
@@ -402,6 +406,7 @@
 
     const dismiss = event.target.closest('[data-install-dismiss]');
     if (dismiss) {
+      console.log('[install] clic sur croix de fermeture détecté');
       event.preventDefault();
       hideInstallBanner();
       return;
