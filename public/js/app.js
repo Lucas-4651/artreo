@@ -361,6 +361,11 @@
 
   console.log('[install] script chargé, dismissed=', dismissed);
 
+  // Affichage immédiat si forcé par l'URL (ne pas attendre beforeinstallprompt)
+  if (forceInstall) {
+    showInstallBanner();
+  }
+
   const getInstallBanner = () => document.querySelector('[data-install-banner]');
 
   const showInstallBanner = () => {
