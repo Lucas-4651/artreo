@@ -341,7 +341,6 @@
 
   /* ------------------------------ Installation ----------------------------- */
 
-  const installBanner = $('[data-install-banner]');
   const DISMISS_KEY = 'artreo.install.dismissed';
   let deferredPrompt = null;
   let dismissed = false;
@@ -352,10 +351,30 @@
     dismissed = false;
   }
 
+  const getInstallBanner = () => document.querySelector('[data-install-banner]');
+
+  const showInstallBanner = () => {
+    const banner = getInstallBanner();
+    if (!banner || dismissed) return;
+    banner.classList.add('is-visible');
+  };
+
+  const hideInstallBanner = () => {
+    const banner = getInstallBanner();
+    if (!banner) return;
+    banner.classList.remove('is-visible');
+    try {
+      localStorage.setItem(DISMISS_KEY, '1');
+      dismissed = true;
+    } catch {
+      /* stockage indisponible */
+    }
+  };
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    if (!dismissed) installBanner?.classList.add('is-visible');
+    showInstallBanner();
   });
 
   const promptInstall = async () => {
@@ -363,7 +382,7 @@
       deferredPrompt.prompt();
       const choice = await deferredPrompt.userChoice;
       deferredPrompt = null;
-      installBanner?.classList.remove('is-visible');
+      hideInstallBanner();
       if (choice?.outcome === 'accepted') toast(labels.installed);
       return;
     }
@@ -372,26 +391,25 @@
     toast(isIos ? labels.installIos : labels.installUnavailable);
   };
 
-  $$('[data-install], [data-install-accept]').forEach((trigger) => {
-    trigger.addEventListener('click', promptInstall);
-  });
+  // Event delegation : fonctionne même si le banner est recréé (navigation entre pages)
+  document.addEventListener('click', (event) => {
+    const accept = event.target.closest('[data-install-accept]');
+    if (accept) {
+      event.preventDefault();
+      promptInstall();
+      return;
+    }
 
-  $('[data-install-dismiss]')?.addEventListener('click', () => {
-    installBanner?.classList.remove('is-visible');
-    try {
-      localStorage.setItem(DISMISS_KEY, '1');
-    } catch {
-      /* stockage indisponible */
+    const dismiss = event.target.closest('[data-install-dismiss]');
+    if (dismiss) {
+      event.preventDefault();
+      hideInstallBanner();
+      return;
     }
   });
 
   window.addEventListener('appinstalled', () => {
-    installBanner?.classList.remove('is-visible');
-    try {
-      localStorage.setItem(DISMISS_KEY, '1');
-    } catch {
-      /* stockage indisponible */
-    }
+    hideInstallBanner();
     toast(labels.installed);
   });
 
