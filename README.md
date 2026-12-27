@@ -35,6 +35,7 @@ Le parti pris visuel — **« Lamba & Terre »** — associe terre cuite, ocre e
 - Ajouter des œuvres aux favoris.
 - Commenter et modifier / supprimer ses commentaires.
 - Contacter un artiste (messagerie interne, boîte de réception et envoyés).
+- Entrer dans le musée virtuel 3D de l’artiste depuis son profil (œuvres exposées aux murs, navigable avec un avatar).
 
 ### Artiste
 - Tout ce que fait un visiteur.
@@ -216,6 +217,42 @@ Scripts d’appoint (utilisés par la CI Android, pas par le développement quot
 - Badge « Hors ligne » piloté par `online` / `offline`.
 
 Le service worker ne s’enregistre qu’en HTTPS ou sur `localhost`.
+
+> **Note** : le bandeau d’installation PWA est actuellement désactivé (`hidden` sur `views/partials/footer.ejs`) en attente de corrections d’affichage. Pour le réactiver, retirer l’attribut `hidden` sur la balise `<div class="install-banner" data-install-banner>`.
+
+---
+
+## Musée virtuel 3D
+
+Chaque artiste dispose d’un musée virtuel accessible depuis son profil via le bouton **« Musée 3D »** :
+
+```
+GET /artistes/:id/musee
+GET /api/artistes/:id/musee   (API JSON des œuvres)
+```
+
+### Fonctionnement
+
+- Les œuvres publiées de l’artiste sont accrochées aux murs d’une salle 3D (sol ocre, murs argile, plafond).
+- Un avatar (bloc terre cuite + tête) se déplace avec les touches **ZQSD** ou les flèches.
+- La souris fait pivoter la caméra autour de l’avatar.
+- Cliquer sur un tableau ouvre un panneau avec le titre, la description et un lien vers la fiche complète.
+- Bouton « Quitter le musée » pour revenir au profil.
+
+### Stack 3D
+
+- **Par défaut (sans WebGL)** : rendu en **CSS 3D pur** (`transform-style: preserve-3d`), fonctionne sur tous les navigateurs sans accélération matérielle. Fichier : `public/js/musee.js`.
+- **Si WebGL disponible** : bascule automatique sur **Three.js** (hébergé en local à `public/js/vendor/three.min.js` pour respecter la CSP `script-src 'self'`), avec textures réelles des couvertures d’œuvres.
+
+### Fichiers clés
+
+| Fichier | Rôle |
+|---------|------|
+| `views/pages/musee.ejs` | Page du musée (canvas + UI) |
+| `public/js/musee.js` | Moteur hybride CSS 3D / Three.js |
+| `public/js/vendor/three.min.js` | Three.js local (669 Ko) |
+| `src/routes/public.js` | Routes `/artistes/:id/musee` et `/api/artistes/:id/musee` |
+| `src/input.css` | Styles CSS 3D (`.musee-stage`, `.musee-panel`, etc.) |
 
 ---
 
