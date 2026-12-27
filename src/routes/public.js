@@ -116,6 +116,47 @@ router.get('/artistes/:id', (req, res, next) => {
   });
 });
 
+/* ---------------------------------- Musée 3D --------------------------------- */
+
+router.get('/artistes/:id/musee', (req, res, next) => {
+  const artist = data.artistById(Number(req.params.id));
+  if (!artist || artist.role !== 'artist' || artist.status !== 'active') return next();
+
+  const works = data.listArtworks({ artist: artist.id, perPage: 40, sort: 'recent' }).rows;
+  const worksForMusee = works.map((w) => ({
+    id: w.id,
+    title: w.title,
+    title_mg: w.title_mg,
+    cover: w.cover || `/avatar/${w.id}`,
+    description: w.description,
+    description_mg: w.description_mg,
+    slug: w.slug,
+  }));
+
+  res.render('pages/musee', {
+    title: `Musée — ${artist.name}`,
+    description: `Musée virtuel de ${artist.name}`,
+    page: 'musee',
+    artist,
+    works: worksForMusee,
+  });
+});
+
+router.get('/api/artistes/:id/musee', (req, res) => {
+  const artist = data.artistById(Number(req.params.id));
+  if (!artist || artist.role !== 'artist') return res.status(404).json({ ok: false, error: 'not_found' });
+
+  const works = data.listArtworks({ artist: artist.id, perPage: 60, sort: 'recent' }).rows;
+  const payload = works.map((w) => ({
+    id: w.id,
+    title: w.title,
+    slug: w.slug,
+    cover: w.cover || `/avatar/${w.id}`,
+  }));
+
+  res.json({ ok: true, artist: { id: artist.id, name: artist.name }, works: payload });
+});
+
 router.get('/a-propos', (req, res) => {
   const stats = data.siteStats();
   res.render('pages/about', {

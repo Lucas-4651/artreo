@@ -1823,6 +1823,48 @@
   margin-top: 0.9rem;
 }
 
+/* ----------------------------- Musée 3D CSS ------------------------------ */
+
+.musee-stage {
+  transform-style: preserve-3d;
+  perspective: 1200px;
+}
+
+.musee-floor,
+.musee-wall,
+.musee-panel,
+.musee-avatar,
+.musee-camera {
+  transform-style: preserve-3d;
+}
+
+.musee-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: var(--ink);
+  user-select: none;
+}
+
+.musee-panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.musee-avatar {
+  border-radius: 2px;
+}
+
+/* Masquer nav/footer quand le musée est actif (si besoin via JS) */
+body.musee-active .topbar,
+body.musee-active .bottom-nav,
+body.musee-active footer {
+  display: none !important;
+}
+
 /* --------------------------- Accessibilité / motion ------------------------ */
 
 @media (prefers-reduced-motion: reduce) {

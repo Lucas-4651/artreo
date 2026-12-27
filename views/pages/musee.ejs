@@ -1,0 +1,59 @@
+<%
+  const bio = pick(artist, 'bio', lang);
+%>
+<%- include('../partials/head', { ogImage: artist.cover || artist.avatar }) %>
+<%- include('../partials/nav') %>
+
+<div class="musee-app relative overflow-hidden">
+  <!-- Canvas 3D plein écran -->
+  <canvas
+    id="musee"
+    data-api="/api/artistes/<%= artist.id %>/musee"
+    data-artist-id="<%= artist.id %>"
+    class="fixed inset-0 z-0 block w-full h-full bg-[#F2E9DA]"
+  ></canvas>
+
+  <!-- Overlay UI : en-tête -->
+  <header class="fixed top-4 left-4 z-50 flex flex-col gap-1">
+    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-bone/90 backdrop-blur-md border border-line rounded-full shadow-frame text-ink">
+      <%- icon('grid', 'w-4 h-4') %>
+      <span class="font-display font-bold text-sm tracking-wide uppercase"><%= artist.name %></span>
+    </div>
+    <% if (bio) { %>
+      <p class="hidden sm:block text-sm text-ink-soft max-w-xs"><%= bio %></p>
+    <% } else { %>
+      <p class="hidden sm:block text-sm text-ink-soft max-w-xs"><%= t('artist.noWorks') %></p>
+    <% } %>
+  </header>
+
+  <!-- Overlay UI : contrôles en bas -->
+  <footer class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
+    <div class="flex items-center gap-3 px-4 py-2 bg-bone/90 backdrop-blur border border-line rounded-full shadow-frame">
+      <button id="btn-musee-walk" class="btn btn--sm" title="Marcher / Arrêter"><%- icon('user') %></button>
+      <button id="btn-musee-exit" class="btn btn--sm bg-terracotta text-white" title="Quitter le musée"><%- icon('logout') %></button>
+    </div>
+    <p class="text-[10px] text-ink-soft/60 uppercase tracking-widest">ZQSD · souris pour regarder</p>
+  </footer>
+
+  <!-- Panneau info d’une œuvre -->
+  <div id="musee-panel" class="fixed top-1/2 right-6 -translate-y-1/2 z-50 w-[320px] hidden bg-bone border border-line shadow-frame p-6 rounded-lg">
+    <button id="musee-panel-close" class="absolute top-2 right-2 text-ink/50 hover:text-ink"><%- icon('x', 'w-4 h-4') %></button>
+    <h3 id="musee-panel-title" class="font-display font-bold text-ink text-lg mb-1"></h3>
+    <p id="musee-panel-desc" class="text-sm text-ink-soft mb-4"></p>
+    <div class="flex gap-2">
+      <button id="musee-panel-back" class="flex-1 btn btn--sm"><%- icon('arrowLeft') %> Retour</button>
+      <a id="musee-panel-link" class="flex-1 btn btn--sm btn--primary" target="_blank" rel="noopener noreferrer">Voir l’œuvre <%- icon('arrowRight', 'w-4 h-4') %></a>
+    </div>
+  </div>
+
+  <!-- Bulle de chargement -->
+  <div id="musee-loading" class="fixed inset-0 z-[60] bg-bone flex flex-col items-center justify-center">
+    <div class="w-12 h-12 border-4 border-terracotta border-t-transparent rounded-full animate-spin"></div>
+    <p class="mt-4 text-sm text-ink-soft">Chargement du musée…</p>
+  </div>
+</div>
+
+<script src="/js/vendor/three.min.js" defer></script>
+<script src="/js/musee.js" defer></script>
+
+<%- include('../partials/footer') %>

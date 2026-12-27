@@ -47,6 +47,9 @@
           <button type="button" class="btn btn--sm" data-share data-url="<%= site.url %><%= currentUrl %>" data-title="<%= artist.name %>">
             <%- icon('share') %> <span data-share-label><%= t('work.share') %></span>
           </button>
+          <a class="btn btn--sm bg-terracotta text-white" href="/artistes/<%= artist.id %>/musee">
+            <%- icon('grid') %> Musée 3D
+          </a>
         </div>
       </div>
     </div>
