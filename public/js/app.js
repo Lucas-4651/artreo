@@ -361,11 +361,6 @@
 
   console.log('[install] script chargé, dismissed=', dismissed);
 
-  // Affichage immédiat si forcé par l'URL (ne pas attendre beforeinstallprompt)
-  if (forceInstall) {
-    showInstallBanner();
-  }
-
   const getInstallBanner = () => document.querySelector('[data-install-banner]');
 
   const showInstallBanner = () => {
@@ -389,10 +384,16 @@
     }
   };
 
+  // Affichage immédiat au chargement si non dismissé (desktop : beforeinstallprompt ne se déclenche pas)
+  if (!dismissed || forceInstall) {
+    showInstallBanner();
+  }
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    showInstallBanner();
+    // Sur mobile, on garde le banner visible jusqu'à l'action utilisateur
+    if (!dismissed) showInstallBanner();
   });
 
   const promptInstall = async () => {
