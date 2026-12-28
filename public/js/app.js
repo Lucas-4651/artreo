@@ -44,7 +44,7 @@
 
   /* ------------------------------- Révélations ----------------------------- */
 
-  const revealables = $$('.reveal, .reveal-img');
+  const revealables = $$('.reveal');
   if (revealables.length) {
     if (reduceMotion || !('IntersectionObserver' in window)) {
       revealables.forEach((el) => el.classList.add('is-in'));

@@ -5,12 +5,12 @@
  * Les pages privées (Cache-Control: private/no-store) ne sont jamais mises en cache.
  */
 
-const VERSION = 'artreo-v9';
+const VERSION = 'artreo-v10';
 const CACHE = `artreo-static-${VERSION}`;
 const OFFLINE_URL = '/hors-ligne';
 
 const PRECACHE = [
-  '/css/app.css?v=3',
+  '/css/app.css?v=5',
   '/css/fonts.css',
   '/manifest.webmanifest',
   '/icons/favicon.svg',
