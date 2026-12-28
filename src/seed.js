@@ -10,7 +10,7 @@
  * Définis SEED_PASSWORD dans l'environnement pour le changer.
  */
 
-const { q, db } = require('./db');
+const { q, initDb, closeDb } = require('./db');
 const { hashPassword } = require('./auth');
 const { slugify } = require('./util');
 
@@ -26,21 +26,19 @@ const DEMO_EMAILS = {
   visitor2: 'nadia@artreo.mg',
 };
 
-const ago = (days, hours = 0) => `datetime('now', '-${days} days', '-${hours} hours')`;
+const ago = (days, hours = 0) => `(NOW() - INTERVAL '${days} days' - INTERVAL '${hours} hours')`;
 
-const reset = () => {
-  db.exec('PRAGMA foreign_keys = OFF');
-  for (const table of ['sessions', 'messages', 'comments', 'favorites', 'artwork_images', 'artworks', 'categories', 'users']) {
-    db.exec(`DELETE FROM ${table}`);
-  }
-  db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users','categories','artworks','artwork_images','comments','messages')");
-  db.exec('PRAGMA foreign_keys = ON');
+const reset = async () => {
+  await q.exec(
+    "TRUNCATE TABLE sessions, messages, comments, favorites, artwork_images, artworks, categories, users RESTART IDENTITY CASCADE",
+  );
 };
 
-const insertUser = ({ name, email, role, status = 'active', city, bio, bio_mg, phone, website, instagram, facebook, cover, daysAgo = 30 }) => {
-  const { lastId } = q.run(
+const insertUser = async ({ name, email, role, status = 'active', city, bio, bio_mg, phone, website, instagram, facebook, cover, daysAgo = 30 }) => {
+  const { lastId } = await q.run(
     `INSERT INTO users (name, email, password_hash, role, status, city, bio, bio_mg, phone, website, instagram, facebook, cover, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ago(daysAgo)}, ${ago(daysAgo)})`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ago(daysAgo)}, ${ago(daysAgo)})
+     RETURNING id`,
     name,
     email,
     hashPassword((role === 'admin' && process.env.ADMIN_PASSWORD) || PASSWORD),
@@ -58,9 +56,9 @@ const insertUser = ({ name, email, role, status = 'active', city, bio, bio_mg, p
   return lastId;
 };
 
-const insertCategory = (slug, name_fr, name_mg, position) => {
-  const { lastId } = q.run(
-    'INSERT INTO categories (slug, name_fr, name_mg, position) VALUES (?, ?, ?, ?)',
+const insertCategory = async (slug, name_fr, name_mg, position) => {
+  const { lastId } = await q.run(
+    'INSERT INTO categories (slug, name_fr, name_mg, position) VALUES (?, ?, ?, ?) RETURNING id',
     slug,
     name_fr,
     name_mg,
@@ -69,12 +67,13 @@ const insertCategory = (slug, name_fr, name_mg, position) => {
   return lastId;
 };
 
-const insertArtwork = (work) => {
-  const { lastId } = q.run(
+const insertArtwork = async (work) => {
+  const { lastId } = await q.run(
     `INSERT INTO artworks (artist_id, category_id, title, title_mg, slug, description, description_mg,
                            year, medium, medium_mg, dimensions, price, status, featured, cover, views,
                            created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ago(work.daysAgo || 10)}, ${ago(work.daysAgo || 10)})`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ago(work.daysAgo || 10)}, ${ago(work.daysAgo || 10)})
+     RETURNING id`,
     work.artistId,
     work.categoryId,
     work.title,
@@ -109,7 +108,12 @@ const insertComment = (artworkId, userId, body, status = 'visible', daysAgo = 2)
   );
 
 const insertFavorite = (userId, artworkId, daysAgo = 1) =>
-  q.run(`INSERT OR IGNORE INTO favorites (user_id, artwork_id, created_at) VALUES (?, ?, ${ago(daysAgo)})`, userId, artworkId);
+  q.run(
+    `INSERT INTO favorites (user_id, artwork_id, created_at) VALUES (?, ?, ${ago(daysAgo)})
+     ON CONFLICT DO NOTHING`,
+    userId,
+    artworkId,
+  );
 
 const insertMessage = ({ from, to, artworkId, subject, body, read = false, daysAgo = 1, hours = 0 }) =>
   q.run(
@@ -122,21 +126,23 @@ const insertMessage = ({ from, to, artworkId, subject, body, read = false, daysA
     body,
   );
 
-const run = () => {
-  const existing = q.get('SELECT COUNT(*) AS n FROM users').n;
+const run = async () => {
+  await initDb();
+  const existing = (await q.get('SELECT COUNT(*) AS n FROM users')).n;
   if (existing > 0 && !RESET) {
     console.log(`  Base déjà remplie (${existing} comptes). Utilise « npm run db:reset » pour repartir de zéro.`);
     return;
   }
   if (!PASSWORD) {
     console.error('  SEED_PASSWORD est obligatoire pour initialiser les données de démo en production.');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
-  if (RESET) reset();
+  if (RESET) await reset();
 
   /* ---------------------------------- Comptes --------------------------------- */
 
-  const admin = insertUser({
+  const admin = await insertUser({
     name: 'Ravaka Andriamihaja',
     email: DEMO_EMAILS.admin,
     role: 'admin',
@@ -146,7 +152,7 @@ const run = () => {
     daysAgo: 120,
   });
 
-  const soa = insertUser({
+  const soa = await insertUser({
     name: 'Soa Razafindrakoto',
     email: DEMO_EMAILS.artist1,
     role: 'artist',
@@ -160,7 +166,7 @@ const run = () => {
     daysAgo: 95,
   });
 
-  const tovo = insertUser({
+  const tovo = await insertUser({
     name: 'Tovo Randriamampionona',
     email: DEMO_EMAILS.artist2,
     role: 'artist',
@@ -172,7 +178,7 @@ const run = () => {
     daysAgo: 88,
   });
 
-  const miora = insertUser({
+  const miora = await insertUser({
     name: 'Miora Andrianarisoa',
     email: DEMO_EMAILS.artist3,
     role: 'artist',
@@ -185,7 +191,7 @@ const run = () => {
     daysAgo: 70,
   });
 
-  const faly = insertUser({
+  const faly = await insertUser({
     name: 'Faly Rakotondrabe',
     email: DEMO_EMAILS.artist4,
     role: 'artist',
@@ -197,7 +203,7 @@ const run = () => {
     daysAgo: 64,
   });
 
-  const hery = insertUser({
+  const hery = await insertUser({
     name: 'Hery Rakoto',
     email: DEMO_EMAILS.visitor1,
     role: 'visitor',
@@ -207,7 +213,7 @@ const run = () => {
     daysAgo: 24,
   });
 
-  const nadia = insertUser({
+  const nadia = await insertUser({
     name: 'Nadia Rasoanaivo',
     email: DEMO_EMAILS.visitor2,
     role: 'visitor',
@@ -219,11 +225,11 @@ const run = () => {
 
   /* -------------------------------- Catégories -------------------------------- */
 
-  const peinture = insertCategory('peinture', 'Peinture', 'Sary hosodoko', 1);
-  const lamba = insertCategory('lamba', 'Lamba', 'Lamba', 2);
-  const photographie = insertCategory('photographie', 'Photographie', 'Sary', 3);
-  const sculpture = insertCategory('sculpture', 'Sculpture', 'Sokitra', 4);
-  const ceramique = insertCategory('ceramique', 'Céramique', 'Tanimanga', 5);
+  const peinture = await insertCategory('peinture', 'Peinture', 'Sary hosodoko', 1);
+  const lamba = await insertCategory('lamba', 'Lamba', 'Lamba', 2);
+  const photographie = await insertCategory('photographie', 'Photographie', 'Sary', 3);
+  const sculpture = await insertCategory('sculpture', 'Sculpture', 'Sokitra', 4);
+  const ceramique = await insertCategory('ceramique', 'Céramique', 'Tanimanga', 5);
 
   /* --------------------------------- Œuvres ---------------------------------- */
 
@@ -543,39 +549,41 @@ const run = () => {
     },
   ];
 
-  const ids = works.map(insertArtwork);
+  const ids = [];
+  for (const work of works) ids.push(await insertArtwork(work));
 
   // Galerie secondaire : deux vues supplémentaires pour quelques œuvres.
   const extra = ['/art/work-18.svg', '/art/work-05.svg', '/art/work-11.svg'];
-  [0, 1, 2, 6, 9, 13].forEach((index, n) => {
-    insertImage(ids[index], extra[n % extra.length], 1);
-  });
+  const extraIndexes = [0, 1, 2, 6, 9, 13];
+  for (let n = 0; n < extraIndexes.length; n += 1) {
+    await insertImage(ids[extraIndexes[n]], extra[n % extra.length], 1);
+  }
 
   /* ------------------------------ Commentaires -------------------------------- */
 
-  insertComment(ids[0], hery, "La lumière sur les bâches est incroyable. On entend presque le bruit du marché.", 'visible', 4);
-  insertComment(ids[0], nadia, "J'ai grandi pas loin d'Analakely. Merci pour ce souvenir.", 'visible', 2);
-  insertComment(ids[1], nadia, "Le rouge est superbe. Est-ce que la pièce est toujours disponible ?", 'visible', 6);
-  insertComment(ids[2], hery, "Le grain du tirage fait tout le travail. Très beau.", 'visible', 3);
-  insertComment(ids[6], nadia, "Ce zébu me regarde depuis hier soir. Je crois que je vais craquer.", 'visible', 1);
-  insertComment(ids[9], hery, "Les registres se lisent comme une histoire. Bravo.", 'visible', 8);
-  insertComment(ids[13], nadia, "Les franges sont magnifiques en vrai ?", 'visible', 1);
-  insertComment(ids[4], hery, "Commentaire masqué par la modération pour test.", 'hidden', 5);
+  await insertComment(ids[0], hery, "La lumière sur les bâches est incroyable. On entend presque le bruit du marché.", 'visible', 4);
+  await insertComment(ids[0], nadia, "J'ai grandi pas loin d'Analakely. Merci pour ce souvenir.", 'visible', 2);
+  await insertComment(ids[1], nadia, "Le rouge est superbe. Est-ce que la pièce est toujours disponible ?", 'visible', 6);
+  await insertComment(ids[2], hery, "Le grain du tirage fait tout le travail. Très beau.", 'visible', 3);
+  await insertComment(ids[6], nadia, "Ce zébu me regarde depuis hier soir. Je crois que je vais craquer.", 'visible', 1);
+  await insertComment(ids[9], hery, "Les registres se lisent comme une histoire. Bravo.", 'visible', 8);
+  await insertComment(ids[13], nadia, "Les franges sont magnifiques en vrai ?", 'visible', 1);
+  await insertComment(ids[4], hery, "Commentaire masqué par la modération pour test.", 'hidden', 5);
 
   /* --------------------------------- Favoris ---------------------------------- */
 
-  insertFavorite(hery, ids[0], 5);
-  insertFavorite(hery, ids[6], 3);
-  insertFavorite(hery, ids[9], 2);
-  insertFavorite(hery, ids[2], 1);
-  insertFavorite(nadia, ids[1], 4);
-  insertFavorite(nadia, ids[4], 2);
-  insertFavorite(nadia, ids[13], 1);
-  insertFavorite(nadia, ids[10], 1);
+  await insertFavorite(hery, ids[0], 5);
+  await insertFavorite(hery, ids[6], 3);
+  await insertFavorite(hery, ids[9], 2);
+  await insertFavorite(hery, ids[2], 1);
+  await insertFavorite(nadia, ids[1], 4);
+  await insertFavorite(nadia, ids[4], 2);
+  await insertFavorite(nadia, ids[13], 1);
+  await insertFavorite(nadia, ids[10], 1);
 
   /* -------------------------------- Messages ---------------------------------- */
 
-  insertMessage({
+  await insertMessage({
     from: hery,
     to: soa,
     artworkId: ids[0],
@@ -586,7 +594,7 @@ const run = () => {
     daysAgo: 1,
   });
 
-  insertMessage({
+  await insertMessage({
     from: nadia,
     to: miora,
     artworkId: ids[2],
@@ -598,7 +606,7 @@ const run = () => {
     hours: 3,
   });
 
-  insertMessage({
+  await insertMessage({
     from: soa,
     to: hery,
     artworkId: ids[0],
@@ -610,7 +618,7 @@ const run = () => {
     hours: 5,
   });
 
-  insertMessage({
+  await insertMessage({
     from: nadia,
     to: faly,
     artworkId: ids[4],
@@ -637,4 +645,11 @@ const run = () => {
 `);
 };
 
-run();
+run()
+  .catch((error) => {
+    console.error('[artreo] seed', error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await closeDb();
+  });

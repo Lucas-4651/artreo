@@ -27,7 +27,7 @@ const buildFilters = ({ q: term, category, artist, excludeId }) => {
   const where = ["a.status = 'published'"];
   const params = [];
   if (term) {
-    where.push('(a.title LIKE ? OR a.title_mg LIKE ? OR a.description LIKE ? OR a.description_mg LIKE ? OR a.medium LIKE ? OR u.name LIKE ?)');
+    where.push('(a.title ILIKE ? OR a.title_mg ILIKE ? OR a.description ILIKE ? OR a.description_mg ILIKE ? OR a.medium ILIKE ? OR u.name ILIKE ?)');
     const like = `%${term}%`;
     params.push(like, like, like, like, like, like);
   }
@@ -46,11 +46,13 @@ const buildFilters = ({ q: term, category, artist, excludeId }) => {
   return { sql: where.join(' AND '), params };
 };
 
-const listArtworks = ({ term, category, artist, sort = 'recent', page = 1, perPage = 12, excludeId } = {}) => {
+const listArtworks = async ({ term, category, artist, sort = 'recent', page = 1, perPage = 12, excludeId } = {}) => {
   const filters = buildFilters({ q: term, category, artist, excludeId });
-  const total = q.get(
-    `SELECT COUNT(*) AS n FROM artworks a ${ARTIST_JOIN} WHERE ${filters.sql}`,
-    ...filters.params,
+  const total = (
+    await q.get(
+      `SELECT COUNT(*) AS n FROM artworks a ${ARTIST_JOIN} WHERE ${filters.sql}`,
+      ...filters.params,
+    )
   ).n;
 
   const orders = {
@@ -64,7 +66,7 @@ const listArtworks = ({ term, category, artist, sort = 'recent', page = 1, perPa
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
   const offset = (current - 1) * perPage;
 
-  const rows = q.all(
+  const rows = await q.all(
     `${ARTWORK_SELECT} WHERE ${filters.sql} ORDER BY ${order} LIMIT ? OFFSET ?`,
     ...filters.params,
     perPage,
@@ -106,8 +108,8 @@ const commentsFor = (artworkId, limit = 60) =>
     limit,
   );
 
-const isFavorite = (userId, artworkId) =>
-  !!q.get('SELECT 1 AS x FROM favorites WHERE user_id = ? AND artwork_id = ?', userId, artworkId);
+const isFavorite = async (userId, artworkId) =>
+  !!(await q.get('SELECT 1 AS x FROM favorites WHERE user_id = ? AND artwork_id = ?', userId, artworkId));
 
 const favoriteArtworks = (userId) =>
   q.all(
@@ -140,8 +142,8 @@ const artistById = (id) =>
     id,
   );
 
-const siteStats = () => {
-  const row = q.get(
+const siteStats = () =>
+  q.get(
     `SELECT
        (SELECT COUNT(*) FROM artworks WHERE status = 'published') AS works,
        (SELECT COUNT(*) FROM users WHERE role = 'artist' AND status = 'active') AS artists,
@@ -152,8 +154,6 @@ const siteStats = () => {
        (SELECT COUNT(*) FROM users) AS users,
        (SELECT COUNT(*) FROM messages) AS messages`,
   );
-  return row;
-};
 
 const recentComments = (limit = 8) =>
   q.all(
@@ -165,24 +165,26 @@ const recentComments = (limit = 8) =>
     limit,
   );
 
-const adminWorks = ({ term, status, page = 1, perPage = 20 }) => {
+const adminWorks = async ({ term, status, page = 1, perPage = 20 }) => {
   const where = ['1 = 1'];
   const params = [];
   if (term) {
-    where.push('(a.title LIKE ? OR u.name LIKE ?)');
+    where.push('(a.title ILIKE ? OR u.name ILIKE ?)');
     params.push(`%${term}%`, `%${term}%`);
   }
   if (status) {
     where.push('a.status = ?');
     params.push(status);
   }
-  const total = q.get(
-    `SELECT COUNT(*) AS n FROM artworks a JOIN users u ON u.id = a.artist_id WHERE ${where.join(' AND ')}`,
-    ...params,
+  const total = (
+    await q.get(
+      `SELECT COUNT(*) AS n FROM artworks a JOIN users u ON u.id = a.artist_id WHERE ${where.join(' AND ')}`,
+      ...params,
+    )
   ).n;
   const pages = Math.max(1, Math.ceil(total / perPage));
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
-  const rows = q.all(
+  const rows = await q.all(
     `${ARTWORK_SELECT} WHERE ${where.join(' AND ')} ORDER BY a.created_at DESC LIMIT ? OFFSET ?`,
     ...params,
     perPage,
@@ -191,11 +193,11 @@ const adminWorks = ({ term, status, page = 1, perPage = 20 }) => {
   return { rows, total, pages, current, hasPrev: current > 1, hasNext: current < pages };
 };
 
-const adminUsers = ({ term, role, status, page = 1, perPage = 20 }) => {
+const adminUsers = async ({ term, role, status, page = 1, perPage = 20 }) => {
   const where = ['1 = 1'];
   const params = [];
   if (term) {
-    where.push('(u.name LIKE ? OR u.email LIKE ?)');
+    where.push('(u.name ILIKE ? OR u.email ILIKE ?)');
     params.push(`%${term}%`, `%${term}%`);
   }
   if (role) {
@@ -206,10 +208,10 @@ const adminUsers = ({ term, role, status, page = 1, perPage = 20 }) => {
     where.push('u.status = ?');
     params.push(status);
   }
-  const total = q.get(`SELECT COUNT(*) AS n FROM users u WHERE ${where.join(' AND ')}`, ...params).n;
+  const total = (await q.get(`SELECT COUNT(*) AS n FROM users u WHERE ${where.join(' AND ')}`, ...params)).n;
   const pages = Math.max(1, Math.ceil(total / perPage));
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
-  const rows = q.all(
+  const rows = await q.all(
     `SELECT u.id, u.name, u.email, u.role, u.status, u.city, u.avatar, u.created_at,
             (SELECT COUNT(*) FROM artworks a WHERE a.artist_id = u.id) AS works
        FROM users u WHERE ${where.join(' AND ')}
@@ -221,17 +223,17 @@ const adminUsers = ({ term, role, status, page = 1, perPage = 20 }) => {
   return { rows, total, pages, current, hasPrev: current > 1, hasNext: current < pages };
 };
 
-const adminComments = ({ status, page = 1, perPage = 25 }) => {
+const adminComments = async ({ status, page = 1, perPage = 25 }) => {
   const where = ['1 = 1'];
   const params = [];
   if (status) {
     where.push('cm.status = ?');
     params.push(status);
   }
-  const total = q.get(`SELECT COUNT(*) AS n FROM comments cm WHERE ${where.join(' AND ')}`, ...params).n;
+  const total = (await q.get(`SELECT COUNT(*) AS n FROM comments cm WHERE ${where.join(' AND ')}`, ...params)).n;
   const pages = Math.max(1, Math.ceil(total / perPage));
   const current = Math.min(Math.max(1, Number(page) || 1), pages);
-  const rows = q.all(
+  const rows = await q.all(
     `SELECT cm.*, u.name AS user_name, a.title AS artwork_title, a.slug AS artwork_slug
        FROM comments cm
        JOIN users u ON u.id = cm.user_id
@@ -247,8 +249,8 @@ const adminComments = ({ status, page = 1, perPage = 25 }) => {
 
 const userById = (id) => q.get('SELECT * FROM users WHERE id = ?', id);
 
-const unreadCount = (userId) =>
-  q.get('SELECT COUNT(*) AS n FROM messages WHERE to_artist_id = ? AND read_at IS NULL', userId).n;
+const unreadCount = async (userId) =>
+  (await q.get('SELECT COUNT(*) AS n FROM messages WHERE to_artist_id = ? AND read_at IS NULL', userId)).n;
 
 const messagesFor = (userId, box = 'inbox') =>
   q.all(

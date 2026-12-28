@@ -2,11 +2,13 @@
 node_modules/
 .pnpm-store/
 
-# Base de données locale
+# Base SQLite locale (ancienne version / migration) et sauvegardes
 data/
 *.db
 *.db-shm
 *.db-wal
+backups/
+*.dump
 
 # Médias envoyés par les utilisateurs
 public/uploads/*

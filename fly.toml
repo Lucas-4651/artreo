@@ -1,10 +1,16 @@
 # Configuration Fly.io — https://fly.io/docs/reference/configuration/
 #
 #   fly launch --copy-config --no-deploy
-#   fly volumes create artreo_data --size 1 --region cdg
-#   fly secrets set SEED_PASSWORD="un-mot-de-passe-solide"
+#   fly volumes create artreo_uploads --size 1 --region cdg   # seulement sans S3
+#   fly secrets set DATABASE_URL="postgresql://..." DATABASE_URL_DIRECT="postgresql://..." \
+#     SEED_PASSWORD="un-mot-de-passe-solide" \
+#     S3_BUCKET="artreo-uploads" AWS_ENDPOINT_URL_S3="https://..." AWS_REGION="eu-central-1" \
+#     AWS_ACCESS_KEY_ID="..." AWS_SECRET_ACCESS_KEY="..."
 #   fly deploy
 #
+# PostgreSQL : base Neon via DATABASE_URL.
+# Images : Neon Object Storage (S3) via les variables AWS_* / S3_BUCKET.
+# Le volume ci-dessous n’est qu’un secours si le stockage objet n’est pas configuré.
 # Remplace « app » par le nom réel retourné par `fly launch`, puis mets
 # SITE_URL à jour (https://<app>.fly.dev ou ton domaine).
 
@@ -17,13 +23,13 @@ primary_region = "cdg"
 [env]
   NODE_ENV = "production"
   PORT = "3000"
-  DATA_DIR = "/data"
   UPLOAD_DIR = "/data/uploads"
   SITE_URL = "https://artreo.fly.dev"
 
-# Base SQLite + images envoyées : sans ce volume, tout disparaît au redéploiement.
+# Secours disque local uniquement si le stockage objet S3 n’est pas configuré.
+# Avec S3_BUCKET + AWS_*, supprime ce bloc [mounts] et ne crée pas de volume.
 [mounts]
-  source = "artreo_data"
+  source = "artreo_uploads"
   destination = "/data"
 
 [http_service]

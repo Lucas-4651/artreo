@@ -18,10 +18,10 @@ app.set('views', path.join(__dirname, '..', 'views'));
 app.use(mw.securityHeaders);
 
 // Sonde de santé pour Render / Fly / Docker (aucune information sensible).
-app.get('/healthz', (req, res) => {
+app.get('/healthz', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    q.get('SELECT 1 AS ok');
+    await q.get('SELECT 1 AS ok');
     res.json({ ok: true });
   } catch (error) {
     console.error('[artreo] healthz', error);
@@ -49,15 +49,21 @@ app.use(
   }),
 );
 
-// Les images envoyées peuvent vivre hors de public/ (disque persistant).
-app.use(
-  '/uploads',
-  express.static(require('./upload').UPLOAD_DIR, {
-    maxAge: '1y',
-    immutable: true,
-    index: false,
-  }),
-);
+// Les images envoyées peuvent vivre hors de public/ (disque persistant) ou
+// dans un stockage objet S3 (Neon Object Storage).
+const uploadStorage = require('./upload');
+if (uploadStorage.usesObjectStorage) {
+  app.get('/uploads/:name', uploadStorage.serveUpload);
+} else {
+  app.use(
+    '/uploads',
+    express.static(uploadStorage.UPLOAD_DIR, {
+      maxAge: '1y',
+      immutable: true,
+      index: false,
+    }),
+  );
+}
 
 app.use(mw.cookies);
 app.use(mw.language);
@@ -118,11 +124,7 @@ app.use((err, req, res, next) => {
 });
 
 setInterval(() => {
-  try {
-    cleanupSessions();
-  } catch (error) {
-    console.error('[artreo] session cleanup', error);
-  }
+  cleanupSessions().catch((error) => console.error('[artreo] session cleanup', error));
 }, 6 * 3600 * 1000).unref();
 
 module.exports = app;

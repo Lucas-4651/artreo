@@ -1,44 +1,122 @@
 'use strict';
 
-const path = require('node:path');
 const fs = require('node:fs');
-const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
+const { Pool, types } = require('pg');
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  throw new Error(
+    'DATABASE_URL est obligatoire (ex. postgres://artreo:artreo@localhost:5432/artreo). Copie .env.example vers .env.',
+  );
+}
 
-const db = new DatabaseSync(path.join(DATA_DIR, 'artreo.db'));
-db.exec('PRAGMA journal_mode = WAL');
-db.exec('PRAGMA foreign_keys = ON');
-db.exec('PRAGMA busy_timeout = 5000');
-db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+// COUNT(*) et SUM(...) sont renvoyés en bigint (int8) par PostgreSQL.
+// Les convertir en Number garde le même comportement que l'ancien adaptateur SQLite.
+types.setTypeParser(20, (value) => Number(value));
+types.setTypeParser(1700, (value) => Number(value));
 
-/** Petit adaptateur : renvoie des objets simples (pas de null-prototype). */
+const poolConfig = {
+  connectionString: DATABASE_URL,
+  max: Number(process.env.PG_POOL_MAX) || 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+};
+
+// Option utile pour un PostgreSQL géré dont le certificat n'est pas reconnu.
+// Par défaut, pg applique sslmode présent dans DATABASE_URL (ex. ?sslmode=require).
+const sslMode = process.env.PGSSLMODE;
+if (sslMode === 'no-verify') poolConfig.ssl = { rejectUnauthorized: false };
+else if (sslMode === 'require') poolConfig.ssl = { rejectUnauthorized: false };
+else if (sslMode === 'verify-full') poolConfig.ssl = { rejectUnauthorized: true };
+else if (sslMode === 'disable') poolConfig.ssl = false;
+
+const pool = new Pool(poolConfig);
+pool.on('error', (error) => {
+  console.error('[artreo] erreur du pool PostgreSQL', error);
+});
+
+/** Convertit les placeholders `?` en `$1, $2…` sans toucher aux chaînes SQL. */
+const toPgPlaceholders = (sql) => {
+  let out = '';
+  let index = 1;
+  let quoted = false;
+  for (let i = 0; i < sql.length; i += 1) {
+    const ch = sql[i];
+    if (ch === "'") {
+      out += ch;
+      if (quoted && sql[i + 1] === "'") {
+        out += sql[i + 1];
+        i += 1;
+      } else {
+        quoted = !quoted;
+      }
+      continue;
+    }
+    if (ch === '?' && !quoted) {
+      out += `$${index}`;
+      index += 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+};
+
 const plain = (row) => (row ? { ...row } : row);
 
 const q = {
-  all(sql, ...params) {
-    return db.prepare(sql).all(...params).map(plain);
+  async all(sql, ...params) {
+    const result = await pool.query(toPgPlaceholders(sql), params);
+    return result.rows.map(plain);
   },
-  get(sql, ...params) {
-    return plain(db.prepare(sql).get(...params));
+  async get(sql, ...params) {
+    const result = await pool.query(toPgPlaceholders(sql), params);
+    return plain(result.rows[0]);
   },
-  run(sql, ...params) {
-    const r = db.prepare(sql).run(...params);
-    return { changes: Number(r.changes), lastId: Number(r.lastInsertRowid) };
+  async run(sql, ...params) {
+    const result = await pool.query(toPgPlaceholders(sql), params);
+    const lastId = result.rows[0]?.id;
+    return {
+      changes: Number(result.rowCount || 0),
+      lastId: lastId === undefined ? null : Number(lastId),
+    };
   },
-  exec(sql) {
-    db.exec(sql);
+  async exec(sql) {
+    await pool.query(sql);
   },
 };
 
-const closeDb = () => {
+let ready = null;
+
+/** Crée les tables et index si nécessaire (idempotent). */
+const initDb = () => {
+  if (!ready) {
+    ready = pool
+      .query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'))
+      .catch((error) => {
+        ready = null;
+        throw error;
+      });
+  }
+  return ready;
+};
+
+const closeDb = async () => {
   try {
-    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-    db.close();
+    await pool.end();
   } catch {
-    /* déjà fermée */
+    /* déjà fermé */
   }
 };
 
-module.exports = { db, q, DATA_DIR, closeDb };
+const describeDb = () => {
+  try {
+    const url = new URL(DATABASE_URL);
+    return `${url.hostname}${url.port ? `:${url.port}` : ''}${url.pathname}`;
+  } catch {
+    return 'PostgreSQL';
+  }
+};
+
+module.exports = { pool, q, initDb, closeDb, describeDb, toPgPlaceholders };

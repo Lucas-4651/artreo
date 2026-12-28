@@ -1,11 +1,9 @@
--- Art'reo — schéma de base
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
+-- Art'reo — schéma PostgreSQL
 
 CREATE TABLE IF NOT EXISTS users (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  id            SERIAL PRIMARY KEY,
   name          TEXT    NOT NULL,
-  email         TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+  email         TEXT    NOT NULL,
   password_hash TEXT    NOT NULL,
   role          TEXT    NOT NULL DEFAULT 'visitor' CHECK (role IN ('visitor','artist','admin')),
   status        TEXT    NOT NULL DEFAULT 'active'  CHECK (status IN ('active','suspended')),
@@ -18,12 +16,15 @@ CREATE TABLE IF NOT EXISTS users (
   website       TEXT,
   instagram     TEXT,
   facebook      TEXT,
-  created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
-  updated_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- E-mails uniques sans tenir compte de la casse (équivalent de COLLATE NOCASE).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (lower(email));
+
 CREATE TABLE IF NOT EXISTS categories (
-  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  id       SERIAL PRIMARY KEY,
   slug     TEXT    NOT NULL UNIQUE,
   name_fr  TEXT    NOT NULL,
   name_mg  TEXT    NOT NULL,
@@ -31,7 +32,7 @@ CREATE TABLE IF NOT EXISTS categories (
 );
 
 CREATE TABLE IF NOT EXISTS artworks (
-  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  id             SERIAL PRIMARY KEY,
   artist_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   category_id    INTEGER REFERENCES categories(id) ON DELETE SET NULL,
   title          TEXT    NOT NULL,
@@ -48,12 +49,12 @@ CREATE TABLE IF NOT EXISTS artworks (
   featured       INTEGER NOT NULL DEFAULT 0,
   cover          TEXT,
   views          INTEGER NOT NULL DEFAULT 0,
-  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
-  updated_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS artwork_images (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  id         SERIAL PRIMARY KEY,
   artwork_id INTEGER NOT NULL REFERENCES artworks(id) ON DELETE CASCADE,
   path       TEXT    NOT NULL,
   alt        TEXT,
@@ -63,37 +64,37 @@ CREATE TABLE IF NOT EXISTS artwork_images (
 CREATE TABLE IF NOT EXISTS favorites (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   artwork_id INTEGER NOT NULL REFERENCES artworks(id) ON DELETE CASCADE,
-  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, artwork_id)
 );
 
 CREATE TABLE IF NOT EXISTS comments (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  id         SERIAL PRIMARY KEY,
   artwork_id INTEGER NOT NULL REFERENCES artworks(id) ON DELETE CASCADE,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   body       TEXT    NOT NULL,
   status     TEXT    NOT NULL DEFAULT 'visible' CHECK (status IN ('visible','hidden')),
-  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS messages (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  id            SERIAL PRIMARY KEY,
   from_user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   to_artist_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   artwork_id    INTEGER REFERENCES artworks(id) ON DELETE SET NULL,
   subject       TEXT,
   body          TEXT    NOT NULL,
-  read_at       TEXT,
-  created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  read_at       TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
   token      TEXT    PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   csrf       TEXT    NOT NULL,
-  expires_at TEXT    NOT NULL,
-  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_artworks_status  ON artworks(status, created_at DESC);

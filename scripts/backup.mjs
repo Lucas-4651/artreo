@@ -1,22 +1,21 @@
 #!/usr/bin/env node
 /**
- * Sauvegarde cohérente de la base SQLite (WAL inclus) avec VACUUM INTO.
+ * Sauvegarde PostgreSQL avec pg_dump (format custom, restaurable avec pg_restore).
  *
- *   npm run backup                 → backups/artreo-AAAAMMJJ-HHMMSS.db
+ *   npm run backup                 → backups/artreo-AAAAMMJJ-HHMMSS.dump
  *   npm run backup -- /mon/dossier → dossier personnalisé
  *
+ * Prérequis : pg_dump installé et DATABASE_URL défini.
  * Les images de public/uploads (ou UPLOAD_DIR) doivent être sauvegardées séparément.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { spawnSync } from 'node:child_process';
 
-const dataDir = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
-const source = path.join(dataDir, 'artreo.db');
-
-if (!fs.existsSync(source)) {
-  console.error(`Base introuvable : ${source}`);
+const databaseUrl = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
+if (!databaseUrl) {
+  console.error('DATABASE_URL (ou DATABASE_URL_DIRECT) est obligatoire pour sauvegarder la base PostgreSQL.');
   process.exit(1);
 }
 
@@ -24,16 +23,27 @@ const dir = path.resolve(process.argv[2] || path.join(process.cwd(), 'backups'))
 fs.mkdirSync(dir, { recursive: true });
 
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-const target = path.join(dir, `artreo-${stamp}.db`);
-const escaped = target.replace(/'/g, "''");
+const target = path.join(dir, `artreo-${stamp}.dump`);
+const pgDump = process.env.PG_DUMP || 'pg_dump';
 
-const db = new DatabaseSync(source);
-try {
-  db.exec(`VACUUM INTO '${escaped}'`);
-} finally {
-  db.close();
+const result = spawnSync(
+  pgDump,
+  ['--format=custom', '--no-owner', '--no-privileges', '--file', target, '--dbname', databaseUrl],
+  { stdio: ['ignore', 'inherit', 'inherit'] },
+);
+
+if (result.error) {
+  console.error(`Impossible de lancer ${pgDump} : ${result.error.message}`);
+  console.error('Installe le client PostgreSQL (ex. apt install postgresql-client) ou définis PG_DUMP.');
+  process.exit(1);
+}
+if (result.status !== 0) {
+  fs.rmSync(target, { force: true });
+  console.error(`pg_dump a échoué (code ${result.status}).`);
+  process.exit(result.status || 1);
 }
 
 const ko = Math.max(1, Math.round(fs.statSync(target).size / 1024));
 console.log(`Sauvegarde créée : ${target} (${ko} Ko)`);
-console.log('Pensez à sauvegarder aussi le dossier des images (UPLOAD_DIR / public/uploads).');
+console.log(`Restauration : pg_restore --clean --if-exists --no-owner --dbname "$DATABASE_URL" ${target}`);
+console.log('Pensez à sauvegarder aussi les images (bucket Neon Object Storage ou dossier UPLOAD_DIR).');

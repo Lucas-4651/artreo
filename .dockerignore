@@ -3,6 +3,7 @@ npm-debug.log*
 .git
 .github
 data
+backups
 public/uploads
 android
 android-app

@@ -1,8 +1,8 @@
 'use strict';
 
 const app = require('./src/app');
-const { closeDb, DATA_DIR } = require('./src/db');
-const { UPLOAD_DIR } = require('./src/upload');
+const { initDb, closeDb, describeDb } = require('./src/db');
+const { describeStorage } = require('./src/upload');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -13,23 +13,30 @@ if (PROD && (!process.env.SITE_URL || /^https?:\/\/(localhost|127\.0\.0\.1)/i.te
   console.warn('[artreo] SITE_URL doit être défini avec l’URL HTTPS publique en production.');
 }
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`\n  Art'reo — ${SITE_URL}`);
-  console.log(`  Écoute ${HOST}:${PORT} | ${PROD ? 'production' : 'développement'}`);
-  console.log(`  Données : ${DATA_DIR} | Images : ${UPLOAD_DIR}\n`);
-});
-
+let server = null;
 let closing = false;
+
 const shutdown = (signal, code = 0) => {
   if (closing) return;
   closing = true;
   console.log(`\n  ${signal} — fermeture.`);
-  const done = () => {
-    closeDb();
+  let finished = false;
+  const done = async () => {
+    if (finished) return;
+    finished = true;
+    try {
+      await closeDb();
+    } catch {
+      /* déjà fermé */
+    }
     process.exit(code);
   };
-  server.close(done);
-  server.closeIdleConnections?.();
+  if (server) {
+    server.close(done);
+    server.closeIdleConnections?.();
+  } else {
+    done();
+  }
   setTimeout(done, 5000).unref();
 };
 
@@ -41,4 +48,19 @@ process.on('unhandledRejection', (error) => {
 process.on('uncaughtException', (error) => {
   console.error('[artreo] uncaughtException', error);
   shutdown('uncaughtException', 1);
+});
+
+const start = async () => {
+  await initDb();
+  server = app.listen(PORT, HOST, () => {
+    console.log(`\n  Art'reo — ${SITE_URL}`);
+    console.log(`  Écoute ${HOST}:${PORT} | ${PROD ? 'production' : 'développement'}`);
+    console.log(`  Base PostgreSQL : ${describeDb()} | Images : ${describeStorage()}\n`);
+  });
+};
+
+start().catch(async (error) => {
+  console.error('[artreo] démarrage impossible', error);
+  await closeDb();
+  process.exit(1);
 });

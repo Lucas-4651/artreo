@@ -1,0 +1,46 @@
+# PostgreSQL local pour le développement (et l’application si besoin) :
+#   docker compose up -d db
+#   npm run db:seed
+#
+# Pour lancer aussi l’application en conteneur :
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: artreo
+      POSTGRES_PASSWORD: artreo
+      POSTGRES_DB: artreo
+    ports:
+      - "5432:5432"
+    volumes:
+      - artreo-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U artreo -d artreo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      SITE_URL: http://localhost:3000
+      DATABASE_URL: postgres://artreo:artreo@db:5432/artreo
+      UPLOAD_DIR: /data/uploads
+      SEED_ON_BOOT: "1"
+      SEED_PASSWORD: artreo2026
+    ports:
+      - "3000:3000"
+    volumes:
+      - artreo-uploads:/data/uploads
+
+volumes:
+  artreo-pgdata:
+  artreo-uploads:

@@ -14,6 +14,8 @@
     "dev:css": "tailwindcss -i ./src/input.css -o ./public/css/app.css --watch",
     "db:seed": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/seed.js",
     "db:reset": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/seed.js --reset",
+    "db:migrate:sqlite": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/migrate-sqlite-to-pg.mjs",
+    "uploads:to-s3": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/migrate-uploads-to-s3.mjs",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/backup.mjs",
     "icons": "node scripts/make-icons.mjs",
     "fonts": "node scripts/fetch-fonts.mjs",
@@ -22,9 +24,11 @@
     "setup": "npm run fonts && npm run icons && npm run art && npm run build:css && npm run db:seed"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "tailwindcss": "^3.4.17"

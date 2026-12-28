@@ -21,21 +21,22 @@ const verifyPassword = (password, stored = '') => {
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 };
 
-const createSession = (userId) => {
+const createSession = async (userId) => {
   const token = crypto.randomBytes(32).toString('hex');
   const csrf = crypto.randomBytes(24).toString('hex');
-  q.run(
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
+  await q.run(
     `INSERT INTO sessions (token, user_id, csrf, expires_at)
-     VALUES (?, ?, ?, datetime('now', ?))`,
+     VALUES (?, ?, ?, ?)`,
     hashToken(token),
     userId,
     csrf,
-    `+${SESSION_DAYS} days`,
+    expiresAt,
   );
   return { token, csrf };
 };
 
-const getSessionUser = (token) => {
+const getSessionUser = async (token) => {
   if (!token) return null;
   return q.get(
     `SELECT s.token AS session_token, s.csrf, s.expires_at,
@@ -44,21 +45,21 @@ const getSessionUser = (token) => {
             u.facebook, u.created_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
-      WHERE s.token = ? AND s.expires_at > datetime('now') AND u.status = 'active'`,
+      WHERE s.token = ? AND s.expires_at > NOW() AND u.status = 'active'`,
     hashToken(token),
   );
 };
 
-const destroySession = (token) => {
+const destroySession = async (token) => {
   if (!token) return;
-  q.run('DELETE FROM sessions WHERE token = ?', hashToken(token));
+  await q.run('DELETE FROM sessions WHERE token = ?', hashToken(token));
 };
 
-const destroyUserSessions = (userId, keepToken) => {
+const destroyUserSessions = async (userId, keepToken) => {
   if (keepToken) {
-    q.run('DELETE FROM sessions WHERE user_id = ? AND token <> ?', userId, hashToken(keepToken));
+    await q.run('DELETE FROM sessions WHERE user_id = ? AND token <> ?', userId, hashToken(keepToken));
   } else {
-    q.run('DELETE FROM sessions WHERE user_id = ?', userId);
+    await q.run('DELETE FROM sessions WHERE user_id = ?', userId);
   }
 };
 
@@ -78,8 +79,8 @@ const clearSessionCookie = (req, res) => {
   res.clearCookie(SESSION_COOKIE, { ...cookieOptions(req, 0), maxAge: undefined });
 };
 
-const cleanupSessions = () => {
-  q.run("DELETE FROM sessions WHERE expires_at <= datetime('now')");
+const cleanupSessions = async () => {
+  await q.run('DELETE FROM sessions WHERE expires_at <= NOW()');
 };
 
 module.exports = {

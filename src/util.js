@@ -20,9 +20,9 @@ const slugify = (input = '') =>
 
 const randomId = (n = 6) => crypto.randomBytes(n).toString('hex');
 
-const uniqueSlug = (base, exists) => {
-  let slug = slugify(base);
-  if (!exists(slug)) return slug;
+const uniqueSlug = async (base, exists) => {
+  const slug = slugify(base);
+  if (!(await exists(slug))) return slug;
   return `${slug}-${randomId(3)}`;
 };
 
@@ -43,7 +43,10 @@ const MONTHS = {
 
 const toDate = (v) => {
   if (!v) return null;
-  const d = new Date(String(v).replace(' ', 'T') + (String(v).includes('Z') ? '' : 'Z'));
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
+  const str = String(v);
+  const hasZone = /Z$|[+-]\d{2}:?\d{2}$/.test(str);
+  const d = new Date(str.includes('T') || str.includes(' ') ? `${str.replace(' ', 'T')}${hasZone ? '' : 'Z'}` : `${str}T00:00:00Z`);
   return Number.isNaN(d.getTime()) ? null : d;
 };
 

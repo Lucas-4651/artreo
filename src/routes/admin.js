@@ -6,7 +6,7 @@ const data = require('../data');
 const { validate } = require('../validate');
 const { requireRole, rateLimit } = require('../middleware');
 const { hashPassword, destroyUserSessions } = require('../auth');
-const { removeImage } = require('../upload');
+const { removeImages } = require('../upload');
 const { slugify, uniqueSlug, safePath } = require('../util');
 const { t } = require('../i18n');
 
@@ -15,13 +15,13 @@ router.use('/admin', requireRole('admin'));
 
 /* --------------------------------- Aperçu ----------------------------------- */
 
-router.get('/admin', (req, res) => {
-  const stats = data.siteStats();
-  const recentUsers = q.all(
-    "SELECT id, name, email, role, status, city, created_at FROM users ORDER BY created_at DESC LIMIT 5",
-  );
-  const recentWorks = data.latestArtworks(5);
-  const recentComments = data.recentComments(6);
+router.get('/admin', async (req, res) => {
+  const [stats, recentUsers, recentWorks, recentComments] = await Promise.all([
+    data.siteStats(),
+    q.all("SELECT id, name, email, role, status, city, created_at FROM users ORDER BY created_at DESC LIMIT 5"),
+    data.latestArtworks(5),
+    data.recentComments(6),
+  ]);
   res.render('pages/admin/dashboard', {
     title: t(req.lang, 'dash.adminSpace'),
     page: 'account',
@@ -35,9 +35,9 @@ router.get('/admin', (req, res) => {
 
 /* -------------------------------- Utilisateurs ------------------------------- */
 
-router.get('/admin/utilisateurs', (req, res) => {
+router.get('/admin/utilisateurs', async (req, res) => {
   const { q: term = '', role = '', statut = '', page = 1 } = req.query;
-  const result = data.adminUsers({
+  const result = await data.adminUsers({
     term: String(term).slice(0, 80),
     role: ['visitor', 'artist', 'admin'].includes(role) ? role : '',
     status: ['active', 'suspended'].includes(statut) ? statut : '',
@@ -65,7 +65,7 @@ router.get('/admin/utilisateurs/nouveau', (req, res) => {
   });
 });
 
-router.post('/admin/utilisateurs', rateLimit({ name: 'admin-user', windowMs: 60_000, max: 20 }), (req, res) => {
+router.post('/admin/utilisateurs', rateLimit({ name: 'admin-user', windowMs: 60_000, max: 20 }), async (req, res) => {
   const { values, errors, ok } = validate(req.body, {
     name: ['required', ['min', 2], ['max', 80]],
     email: ['required', 'email', ['max', 160]],
@@ -88,7 +88,7 @@ router.post('/admin/utilisateurs', rateLimit({ name: 'admin-user', windowMs: 60_
   }
 
   const email = values.email.toLowerCase();
-  if (q.get('SELECT 1 AS x FROM users WHERE email = ?', email)) {
+  if (await q.get('SELECT 1 AS x FROM users WHERE email = ?', email)) {
     return res.status(409).render('pages/admin/user-form', {
       title: t(req.lang, 'admin.newUser'),
       page: 'account',
@@ -99,7 +99,7 @@ router.post('/admin/utilisateurs', rateLimit({ name: 'admin-user', windowMs: 60_
     });
   }
 
-  q.run(
+  await q.run(
     `INSERT INTO users (name, email, password_hash, role, status, city, bio)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     values.name,
@@ -114,8 +114,8 @@ router.post('/admin/utilisateurs', rateLimit({ name: 'admin-user', windowMs: 60_
   res.redirect('/admin/utilisateurs');
 });
 
-router.get('/admin/utilisateurs/:id', (req, res, next) => {
-  const user = data.userById(Number(req.params.id));
+router.get('/admin/utilisateurs/:id', async (req, res, next) => {
+  const user = await data.userById(Number(req.params.id));
   if (!user) return next();
   res.render('pages/admin/user-form', {
     title: t(req.lang, 'admin.editUser', { name: user.name }),
@@ -128,8 +128,8 @@ router.get('/admin/utilisateurs/:id', (req, res, next) => {
   });
 });
 
-router.post('/admin/utilisateurs/:id', (req, res, next) => {
-  const user = data.userById(Number(req.params.id));
+router.post('/admin/utilisateurs/:id', async (req, res, next) => {
+  const user = await data.userById(Number(req.params.id));
   if (!user) return next();
 
   const { values, errors, ok } = validate(req.body, {
@@ -155,7 +155,7 @@ router.post('/admin/utilisateurs/:id', (req, res, next) => {
   }
 
   const email = values.email.toLowerCase();
-  const clash = q.get('SELECT id FROM users WHERE email = ? AND id <> ?', email, user.id);
+  const clash = await q.get('SELECT id FROM users WHERE email = ? AND id <> ?', email, user.id);
   if (clash) {
     return res.status(409).render('pages/admin/user-form', {
       title: t(req.lang, 'admin.editUser', { name: user.name }),
@@ -176,12 +176,12 @@ router.post('/admin/utilisateurs/:id', (req, res, next) => {
   }
 
   if (values.password) {
-    destroyUserSessions(user.id, req.sessionToken); // déconnecte partout
-    q.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(values.password), user.id);
+    await destroyUserSessions(user.id, req.sessionToken); // déconnecte partout
+    await q.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(values.password), user.id);
   }
 
-  q.run(
-    `UPDATE users SET name = ?, email = ?, role = ?, status = ?, city = ?, bio = ?, updated_at = datetime('now')
+  await q.run(
+    `UPDATE users SET name = ?, email = ?, role = ?, status = ?, city = ?, bio = ?, updated_at = NOW()
       WHERE id = ?`,
     values.name,
     email,
@@ -195,49 +195,50 @@ router.post('/admin/utilisateurs/:id', (req, res, next) => {
   res.redirect('/admin/utilisateurs');
 });
 
-router.post('/admin/utilisateurs/:id/statut', (req, res, next) => {
-  const user = data.userById(Number(req.params.id));
+router.post('/admin/utilisateurs/:id/statut', async (req, res, next) => {
+  const user = await data.userById(Number(req.params.id));
   if (!user) return next();
   if (user.id === req.user.id) {
     res.flash('flash.ownAccount', {}, 'error');
     return res.redirect('/admin/utilisateurs');
   }
   const nextStatus = user.status === 'active' ? 'suspended' : 'active';
-  q.run("UPDATE users SET status = ?, updated_at = datetime('now') WHERE id = ?", nextStatus, user.id);
-  if (nextStatus === 'suspended') q.run('DELETE FROM sessions WHERE user_id = ?', user.id);
+  await q.run('UPDATE users SET status = ?, updated_at = NOW() WHERE id = ?', nextStatus, user.id);
+  if (nextStatus === 'suspended') await q.run('DELETE FROM sessions WHERE user_id = ?', user.id);
   res.flash(nextStatus === 'active' ? 'flash.reactivated' : 'flash.suspended');
   res.redirect('/admin/utilisateurs');
 });
 
-router.post('/admin/utilisateurs/:id/supprimer', (req, res, next) => {
-  const user = data.userById(Number(req.params.id));
+router.post('/admin/utilisateurs/:id/supprimer', async (req, res, next) => {
+  const user = await data.userById(Number(req.params.id));
   if (!user) return next();
   if (user.id === req.user.id) {
     res.flash('flash.ownAccount', {}, 'error');
     return res.redirect('/admin/utilisateurs');
   }
-  const admins = q.get("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'").n;
+  const admins = (await q.get("SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND status = 'active'")).n;
   if (user.role === 'admin' && admins <= 1) {
     res.flash('flash.adminProtected', {}, 'error');
     return res.redirect('/admin/utilisateurs');
   }
-  q.all('SELECT cover FROM artworks WHERE artist_id = ?', user.id).forEach((row) => removeImage(row.cover));
-  q.all(
-    'SELECT i.path FROM artwork_images i JOIN artworks a ON a.id = i.artwork_id WHERE a.artist_id = ?',
-    user.id,
-  ).forEach((row) => removeImage(row.path));
-  removeImage(user.avatar);
-  removeImage(user.cover);
-  q.run('DELETE FROM users WHERE id = ?', user.id);
+  const [covers, gallery] = await Promise.all([
+    q.all('SELECT cover FROM artworks WHERE artist_id = ?', user.id),
+    q.all(
+      'SELECT i.path FROM artwork_images i JOIN artworks a ON a.id = i.artwork_id WHERE a.artist_id = ?',
+      user.id,
+    ),
+  ]);
+  await removeImages([...covers.map((row) => row.cover), ...gallery.map((row) => row.path), user.avatar, user.cover]);
+  await q.run('DELETE FROM users WHERE id = ?', user.id);
   res.flash('flash.deleted');
   res.redirect('/admin/utilisateurs');
 });
 
 /* ---------------------------------- Œuvres ---------------------------------- */
 
-router.get('/admin/oeuvres', (req, res) => {
+router.get('/admin/oeuvres', async (req, res) => {
   const { q: term = '', statut = '', page = 1 } = req.query;
-  const result = data.adminWorks({
+  const result = await data.adminWorks({
     term: String(term).slice(0, 80),
     status: ['draft', 'published', 'archived'].includes(statut) ? statut : '',
     page,
@@ -252,58 +253,58 @@ router.get('/admin/oeuvres', (req, res) => {
   });
 });
 
-router.post('/admin/oeuvres/:id/statut', (req, res) => {
-  const work = data.artworkById(Number(req.params.id));
+router.post('/admin/oeuvres/:id/statut', async (req, res) => {
+  const work = await data.artworkById(Number(req.params.id));
   if (!work) {
     res.flash('err.notFound', {}, 'error');
     return res.redirect('/admin/oeuvres');
   }
   const status = ['draft', 'published', 'archived'].includes(req.body.status) ? req.body.status : 'draft';
-  q.run("UPDATE artworks SET status = ?, updated_at = datetime('now') WHERE id = ?", status, work.id);
+  await q.run("UPDATE artworks SET status = ?, updated_at = NOW() WHERE id = ?", status, work.id);
   res.flash(status === 'published' ? 'flash.published' : 'flash.updated');
   res.redirect(safePath(req.body.return_to) || '/admin/oeuvres');
 });
 
-router.post('/admin/oeuvres/:id/une', (req, res) => {
-  const work = data.artworkById(Number(req.params.id));
+router.post('/admin/oeuvres/:id/une', async (req, res) => {
+  const work = await data.artworkById(Number(req.params.id));
   if (!work) {
     res.flash('err.notFound', {}, 'error');
     return res.redirect('/admin/oeuvres');
   }
   const next = work.featured ? 0 : 1;
-  q.run('UPDATE artworks SET featured = ? WHERE id = ?', next, work.id);
+  await q.run('UPDATE artworks SET featured = ? WHERE id = ?', next, work.id);
   res.flash(next ? 'flash.featured' : 'flash.unfeatured');
   res.redirect(safePath(req.body.return_to) || '/admin/oeuvres');
 });
 
-router.post('/admin/oeuvres/:id/supprimer', (req, res) => {
-  const work = data.artworkById(Number(req.params.id));
+router.post('/admin/oeuvres/:id/supprimer', async (req, res) => {
+  const work = await data.artworkById(Number(req.params.id));
   if (!work) {
     res.flash('err.notFound', {}, 'error');
     return res.redirect('/admin/oeuvres');
   }
-  data.artworkImages(work.id).forEach((img) => removeImage(img.path));
-  removeImage(work.cover);
-  q.run('DELETE FROM artworks WHERE id = ?', work.id);
+  const images = await data.artworkImages(work.id);
+  await removeImages([...images.map((img) => img.path), work.cover]);
+  await q.run('DELETE FROM artworks WHERE id = ?', work.id);
   res.flash('flash.deleted');
   res.redirect('/admin/oeuvres');
 });
 
 /* -------------------------------- Catégories -------------------------------- */
 
-router.get('/admin/categories', (req, res) => {
+router.get('/admin/categories', async (req, res) => {
   res.render('pages/admin/categories', {
     title: t(req.lang, 'admin.categories'),
     page: 'account',
     section: 'categories',
-    categories: data.categories(),
+    categories: await data.categories(),
     errors: {},
     values: {},
     editing: null,
   });
 });
 
-router.post('/admin/categories', (req, res) => {
+router.post('/admin/categories', async (req, res) => {
   const { values, errors, ok } = validate(req.body, {
     name_fr: ['required', ['min', 2], ['max', 60]],
     name_mg: ['required', ['min', 2], ['max', 60]],
@@ -315,21 +316,21 @@ router.post('/admin/categories', (req, res) => {
       title: t(req.lang, 'admin.categories'),
       page: 'account',
       section: 'categories',
-      categories: data.categories(),
+      categories: await data.categories(),
       errors,
       values: req.body,
       editing: null,
     });
   }
 
-  const slug = uniqueSlug(values.name_fr, (s) => !!q.get('SELECT 1 AS x FROM categories WHERE slug = ?', s));
-  q.run('INSERT INTO categories (slug, name_fr, name_mg, position) VALUES (?, ?, ?, ?)', slug, values.name_fr, values.name_mg, values.position || 0);
+  const slug = await uniqueSlug(values.name_fr, async (s) => !!(await q.get('SELECT 1 AS x FROM categories WHERE slug = ?', s)));
+  await q.run('INSERT INTO categories (slug, name_fr, name_mg, position) VALUES (?, ?, ?, ?)', slug, values.name_fr, values.name_mg, values.position || 0);
   res.flash('flash.created');
   res.redirect('/admin/categories');
 });
 
-router.post('/admin/categories/:id', (req, res) => {
-  const category = q.get('SELECT * FROM categories WHERE id = ?', Number(req.params.id));
+router.post('/admin/categories/:id', async (req, res) => {
+  const category = await q.get('SELECT * FROM categories WHERE id = ?', Number(req.params.id));
   if (!category) {
     res.flash('err.notFound', {}, 'error');
     return res.redirect('/admin/categories');
@@ -345,7 +346,7 @@ router.post('/admin/categories/:id', (req, res) => {
       title: t(req.lang, 'admin.categories'),
       page: 'account',
       section: 'categories',
-      categories: data.categories(),
+      categories: await data.categories(),
       errors,
       values: { ...category, ...req.body },
       editing: category,
@@ -354,25 +355,25 @@ router.post('/admin/categories/:id', (req, res) => {
 
   const newSlug =
     slugify(values.name_fr) !== category.slug
-      ? uniqueSlug(values.name_fr, (s) => !!q.get('SELECT 1 AS x FROM categories WHERE slug = ? AND id <> ?', s, category.id))
+      ? await uniqueSlug(values.name_fr, async (s) => !!(await q.get('SELECT 1 AS x FROM categories WHERE slug = ? AND id <> ?', s, category.id)))
       : category.slug;
 
-  q.run('UPDATE categories SET slug = ?, name_fr = ?, name_mg = ?, position = ? WHERE id = ?', newSlug, values.name_fr, values.name_mg, values.position || 0, category.id);
+  await q.run('UPDATE categories SET slug = ?, name_fr = ?, name_mg = ?, position = ? WHERE id = ?', newSlug, values.name_fr, values.name_mg, values.position || 0, category.id);
   res.flash('flash.updated');
   res.redirect('/admin/categories');
 });
 
-router.post('/admin/categories/:id/supprimer', (req, res) => {
-  q.run('DELETE FROM categories WHERE id = ?', Number(req.params.id));
+router.post('/admin/categories/:id/supprimer', async (req, res) => {
+  await q.run('DELETE FROM categories WHERE id = ?', Number(req.params.id));
   res.flash('flash.deleted');
   res.redirect('/admin/categories');
 });
 
 /* ------------------------------- Commentaires -------------------------------- */
 
-router.get('/admin/commentaires', (req, res) => {
+router.get('/admin/commentaires', async (req, res) => {
   const statut = ['visible', 'hidden'].includes(req.query.statut) ? req.query.statut : '';
-  const result = data.adminComments({ status: statut, page: req.query.page });
+  const result = await data.adminComments({ status: statut, page: req.query.page });
   res.render('pages/admin/comments', {
     title: t(req.lang, 'admin.comments'),
     page: 'account',
@@ -382,20 +383,20 @@ router.get('/admin/commentaires', (req, res) => {
   });
 });
 
-router.post('/admin/commentaires/:id/statut', (req, res) => {
-  const comment = q.get('SELECT * FROM comments WHERE id = ?', Number(req.params.id));
+router.post('/admin/commentaires/:id/statut', async (req, res) => {
+  const comment = await q.get('SELECT * FROM comments WHERE id = ?', Number(req.params.id));
   if (!comment) {
     res.flash('err.notFound', {}, 'error');
     return res.redirect('/admin/commentaires');
   }
   const next = comment.status === 'visible' ? 'hidden' : 'visible';
-  q.run('UPDATE comments SET status = ? WHERE id = ?', next, comment.id);
+  await q.run('UPDATE comments SET status = ? WHERE id = ?', next, comment.id);
   res.flash(next === 'visible' ? 'flash.visible' : 'flash.hidden');
   res.redirect(safePath(req.body.return_to) || '/admin/commentaires');
 });
 
-router.post('/admin/commentaires/:id/supprimer', (req, res) => {
-  q.run('DELETE FROM comments WHERE id = ?', Number(req.params.id));
+router.post('/admin/commentaires/:id/supprimer', async (req, res) => {
+  await q.run('DELETE FROM comments WHERE id = ?', Number(req.params.id));
   res.flash('flash.deleted');
   res.redirect('/admin/commentaires');
 });

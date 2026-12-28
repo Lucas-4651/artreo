@@ -20,12 +20,15 @@ const countView = (ip, id) => {
   return true;
 };
 
-router.get('/', (req, res) => {
-  const stats = data.siteStats();
-  const featured = data.featuredArtworks(5);
-  const latest = data.latestArtworks(8);
-  const artists = data.artists(6);
-  const categories = data.categories().filter((c) => c.works > 0);
+router.get('/', async (req, res) => {
+  const [stats, featured, latest, artists, allCategories] = await Promise.all([
+    data.siteStats(),
+    data.featuredArtworks(5),
+    data.latestArtworks(8),
+    data.artists(6),
+    data.categories(),
+  ]);
+  const categories = allCategories.filter((c) => c.works > 0);
   res.render('pages/home', {
     title: t(req.lang, 'nav.home'),
     description: t(req.lang, 'meta.description'),
@@ -38,16 +41,19 @@ router.get('/', (req, res) => {
   });
 });
 
-router.get('/oeuvres', (req, res) => {
+router.get('/oeuvres', async (req, res) => {
   const { q: term = '', categorie = '', tri = 'recent', page = 1 } = req.query;
-  const result = data.listArtworks({
-    term: String(term).slice(0, 80),
-    category: String(categorie).slice(0, 60),
-    sort: ['recent', 'popular', 'priceAsc', 'priceDesc'].includes(tri) ? tri : 'recent',
-    page,
-    perPage: 12,
-  });
-  const categories = data.categories();
+  const sort = ['recent', 'popular', 'priceAsc', 'priceDesc'].includes(tri) ? tri : 'recent';
+  const [result, categories] = await Promise.all([
+    data.listArtworks({
+      term: String(term).slice(0, 80),
+      category: String(categorie).slice(0, 60),
+      sort,
+      page,
+      perPage: 12,
+    }),
+    data.categories(),
+  ]);
   const activeCategory = categories.find((c) => c.slug === categorie);
   res.render('pages/works', {
     title: activeCategory ? pick(activeCategory, 'name', req.lang) : t(req.lang, 'works.title'),
@@ -61,22 +67,23 @@ router.get('/oeuvres', (req, res) => {
   });
 });
 
-router.get('/oeuvres/:slug', (req, res, next) => {
-  const artwork = data.artworkBySlug(req.params.slug);
+router.get('/oeuvres/:slug', async (req, res, next) => {
+  const artwork = await data.artworkBySlug(req.params.slug);
   if (!artwork || artwork.status !== 'published') return next();
 
   if (countView(req.ip, artwork.id)) {
-    q.run('UPDATE artworks SET views = views + 1 WHERE id = ?', artwork.id);
+    await q.run('UPDATE artworks SET views = views + 1 WHERE id = ?', artwork.id);
     artwork.views += 1;
   }
 
-  const images = data.artworkImages(artwork.id);
-  const comments = data.commentsFor(artwork.id);
-  const artist = data.artistById(artwork.artist_id);
-  const favorite = req.user ? data.isFavorite(req.user.id, artwork.id) : false;
-  const related = data
-    .listArtworks({ category: artwork.category_slug, excludeId: artwork.id, perPage: 3 })
-    .rows;
+  const [images, comments, artist, favorite, relatedResult] = await Promise.all([
+    data.artworkImages(artwork.id),
+    data.commentsFor(artwork.id),
+    data.artistById(artwork.artist_id),
+    req.user ? data.isFavorite(req.user.id, artwork.id) : false,
+    data.listArtworks({ category: artwork.category_slug, excludeId: artwork.id, perPage: 3 }),
+  ]);
+  const related = relatedResult.rows;
 
   res.render('pages/work', {
     title: artwork.title,
@@ -92,8 +99,8 @@ router.get('/oeuvres/:slug', (req, res, next) => {
   });
 });
 
-router.get('/artistes', (req, res) => {
-  const artists = data.artists(60);
+router.get('/artistes', async (req, res) => {
+  const artists = await data.artists(60);
   res.render('pages/artists', {
     title: t(req.lang, 'nav.artists'),
     description: t(req.lang, 'home.artistsLede'),
@@ -102,10 +109,10 @@ router.get('/artistes', (req, res) => {
   });
 });
 
-router.get('/artistes/:id', (req, res, next) => {
-  const artist = data.artistById(Number(req.params.id));
+router.get('/artistes/:id', async (req, res, next) => {
+  const artist = await data.artistById(Number(req.params.id));
   if (!artist || artist.role !== 'artist' || artist.status !== 'active') return next();
-  const works = data.listArtworks({ artist: artist.id, perPage: 24, sort: 'recent' });
+  const works = await data.listArtworks({ artist: artist.id, perPage: 24, sort: 'recent' });
   res.render('pages/artist', {
     title: artist.name,
     description: truncate(pick(artist, 'bio', req.lang) || `${artist.name} — ${artist.city || 'Madagascar'}`, 160),
@@ -118,11 +125,11 @@ router.get('/artistes/:id', (req, res, next) => {
 
 /* ---------------------------------- Musée 3D --------------------------------- */
 
-router.get('/artistes/:id/musee', (req, res, next) => {
-  const artist = data.artistById(Number(req.params.id));
+router.get('/artistes/:id/musee', async (req, res, next) => {
+  const artist = await data.artistById(Number(req.params.id));
   if (!artist || artist.role !== 'artist' || artist.status !== 'active') return next();
 
-  const works = data.listArtworks({ artist: artist.id, perPage: 40, sort: 'recent' }).rows;
+  const works = (await data.listArtworks({ artist: artist.id, perPage: 40, sort: 'recent' })).rows;
   const worksForMusee = works.map((w) => ({
     id: w.id,
     title: w.title,
@@ -142,11 +149,11 @@ router.get('/artistes/:id/musee', (req, res, next) => {
   });
 });
 
-router.get('/api/artistes/:id/musee', (req, res) => {
-  const artist = data.artistById(Number(req.params.id));
+router.get('/api/artistes/:id/musee', async (req, res) => {
+  const artist = await data.artistById(Number(req.params.id));
   if (!artist || artist.role !== 'artist' || artist.status !== 'active') return res.status(404).json({ ok: false, error: 'not_found' });
 
-  const works = data.listArtworks({ artist: artist.id, perPage: 60, sort: 'recent' }).rows;
+  const works = (await data.listArtworks({ artist: artist.id, perPage: 60, sort: 'recent' })).rows;
   const payload = works.map((w) => ({
     id: w.id,
     title: w.title,
@@ -160,8 +167,8 @@ router.get('/api/artistes/:id/musee', (req, res) => {
   res.json({ ok: true, artist: { id: artist.id, name: artist.name }, works: payload });
 });
 
-router.get('/a-propos', (req, res) => {
-  const stats = data.siteStats();
+router.get('/a-propos', async (req, res) => {
+  const stats = await data.siteStats();
   res.render('pages/about', {
     title: t(req.lang, 'nav.about'),
     description: t(req.lang, 'home.manifestoBody'),
@@ -174,9 +181,9 @@ router.get('/hors-ligne', (req, res) => {
   res.render('pages/offline', { title: t(req.lang, 'misc.offlineTitle'), page: 'offline' });
 });
 
-router.get('/avatar/:id', (req, res) => {
+router.get('/avatar/:id', async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
-  const user = q.get('SELECT name, avatar FROM users WHERE id = ?', id);
+  const user = await q.get('SELECT name, avatar FROM users WHERE id = ?', id);
   if (!user) return res.status(404).end();
   if (user.avatar) return res.redirect(302, user.avatar);
 
@@ -197,10 +204,12 @@ router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /atelier\nDisallow: /moi\nSitemap: ${base}/sitemap.xml\n`);
 });
 
-router.get('/sitemap.xml', (req, res) => {
+router.get('/sitemap.xml', async (req, res) => {
   const base = process.env.SITE_URL || `${req.protocol}://${req.get('host')}`;
-  const works = q.all("SELECT slug, updated_at FROM artworks WHERE status = 'published' ORDER BY updated_at DESC LIMIT 2000");
-  const artists = q.all("SELECT id, updated_at FROM users WHERE role = 'artist' AND status = 'active' LIMIT 2000");
+  const [works, artists] = await Promise.all([
+    q.all("SELECT slug, updated_at FROM artworks WHERE status = 'published' ORDER BY updated_at DESC LIMIT 2000"),
+    q.all("SELECT id, updated_at FROM users WHERE role = 'artist' AND status = 'active' LIMIT 2000"),
+  ]);
   const urls = [
     { loc: `${base}/`, pri: '1.0' },
     { loc: `${base}/oeuvres`, pri: '0.9' },
@@ -212,7 +221,7 @@ router.get('/sitemap.xml', (req, res) => {
   const body = urls
     .map(
       (u) =>
-        `<url><loc>${escapeHtml(u.loc)}</loc>${u.last ? `<lastmod>${String(u.last).slice(0, 10)}</lastmod>` : ''}<priority>${u.pri}</priority></url>`,
+        `<url><loc>${escapeHtml(u.loc)}</loc>${u.last ? `<lastmod>${new Date(u.last).toISOString().slice(0, 10)}</lastmod>` : ''}<priority>${u.pri}</priority></url>`,
     )
     .join('');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`);

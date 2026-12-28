@@ -63,30 +63,34 @@ const language = (req, res, next) => {
   next();
 };
 
-const sessionUser = (req, res, next) => {
-  const token = req.cookies[SESSION_COOKIE];
-  const user = token ? getSessionUser(token) : null;
-  req.sessionToken = token || null;
-  req.user = user
-    ? {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        avatar: user.avatar,
-        cover: user.cover,
-        bio: user.bio,
-        bio_mg: user.bio_mg,
-        city: user.city,
-        phone: user.phone,
-        website: user.website,
-        instagram: user.instagram,
-        facebook: user.facebook,
-        created_at: user.created_at,
-      }
-    : null;
-  req.csrf = user?.csrf || null;
-  next();
+const sessionUser = async (req, res, next) => {
+  try {
+    const token = req.cookies[SESSION_COOKIE];
+    const user = token ? await getSessionUser(token) : null;
+    req.sessionToken = token || null;
+    req.user = user
+      ? {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          avatar: user.avatar,
+          cover: user.cover,
+          bio: user.bio,
+          bio_mg: user.bio_mg,
+          city: user.city,
+          phone: user.phone,
+          website: user.website,
+          instagram: user.instagram,
+          facebook: user.facebook,
+          created_at: user.created_at,
+        }
+      : null;
+    req.csrf = user?.csrf || null;
+    next();
+  } catch (error) {
+    next(error);
+  }
 };
 
 // Le jeton CSRF n'est émis que là où il sert : pages authentifiées (formulaires,
@@ -160,54 +164,61 @@ const flash = (req, res, next) => {
   next();
 };
 
-const locals = (req, res, next) => {
-  res.locals.lang = req.lang;
-  res.locals.otherLang = req.lang === 'fr' ? 'mg' : 'fr';
-  res.locals.t = (key, vars) => t(req.lang, key, vars);
-  res.locals.user = req.user;
-  res.locals.path = req.path;
-  res.locals.query = req.query || {};
-  // Valeurs par défaut pour les vues d'erreur (rendues hors route).
-  res.locals.page = 'default';
-  res.locals.title = '';
-  res.locals.description = '';
-  res.locals.year = new Date().getFullYear();
-  res.locals.h = { money, formatDate, timeAgo, pick, truncate, initials, colorFor };
-  res.locals.money = money;
-  res.locals.formatDate = formatDate;
-  res.locals.timeAgo = timeAgo;
-  res.locals.pick = pick;
-  res.locals.truncate = truncate;
-  res.locals.initials = initials;
-  res.locals.colorFor = colorFor;
-  res.locals.icon = icon;
-  res.locals.navCategories = data.categories();
-  res.locals.favIds = req.user
-    ? new Set(q.all('SELECT artwork_id FROM favorites WHERE user_id = ?', req.user.id).map((r) => r.artwork_id))
-    : new Set();
-  res.locals.currentUrl = req.originalUrl;
-  res.locals.qs = (overrides = {}) => {
-    const merged = { ...req.query, ...overrides };
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(merged)) {
-      if (value === undefined || value === null || value === '') continue;
-      params.set(key, String(value));
-    }
-    const str = params.toString();
-    return str ? `?${str}` : '';
-  };
-  res.locals.active = (base) =>
-    base === '/' ? req.path === '/' : req.path === base || req.path.startsWith(`${base}/`);
-  res.locals.site = {
-    name: "Art'reo",
-    tagline: t(req.lang, 'meta.tagline'),
-    url: process.env.SITE_URL || 'http://localhost:3000',
-  };
-  res.locals.unread = req.user
-    ? q.get('SELECT COUNT(*) AS n FROM messages WHERE to_artist_id = ? AND read_at IS NULL', req.user.id).n
-    : 0;
-  if (req.user) res.setHeader('Cache-Control', 'private, no-store');
-  next();
+const locals = async (req, res, next) => {
+  try {
+    res.locals.lang = req.lang;
+    res.locals.otherLang = req.lang === 'fr' ? 'mg' : 'fr';
+    res.locals.t = (key, vars) => t(req.lang, key, vars);
+    res.locals.user = req.user;
+    res.locals.path = req.path;
+    res.locals.query = req.query || {};
+    // Valeurs par défaut pour les vues d’erreur (rendues hors route).
+    res.locals.page = 'default';
+    res.locals.title = '';
+    res.locals.description = '';
+    res.locals.year = new Date().getFullYear();
+    res.locals.h = { money, formatDate, timeAgo, pick, truncate, initials, colorFor };
+    res.locals.money = money;
+    res.locals.formatDate = formatDate;
+    res.locals.timeAgo = timeAgo;
+    res.locals.pick = pick;
+    res.locals.truncate = truncate;
+    res.locals.initials = initials;
+    res.locals.colorFor = colorFor;
+    res.locals.icon = icon;
+    const [navCategories, favRows, unreadRow] = await Promise.all([
+      data.categories(),
+      req.user ? q.all('SELECT artwork_id FROM favorites WHERE user_id = ?', req.user.id) : Promise.resolve([]),
+      req.user
+        ? q.get('SELECT COUNT(*) AS n FROM messages WHERE to_artist_id = ? AND read_at IS NULL', req.user.id)
+        : Promise.resolve({ n: 0 }),
+    ]);
+    res.locals.navCategories = navCategories;
+    res.locals.favIds = new Set(favRows.map((r) => r.artwork_id));
+    res.locals.currentUrl = req.originalUrl;
+    res.locals.qs = (overrides = {}) => {
+      const merged = { ...req.query, ...overrides };
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(merged)) {
+        if (value === undefined || value === null || value === '') continue;
+        params.set(key, String(value));
+      }
+      const str = params.toString();
+      return str ? `?${str}` : '';
+    };
+    res.locals.active = (base) =>
+      base === '/' ? req.path === '/' : req.path === base || req.path.startsWith(`${base}/`);
+    res.locals.site = {
+      name: "Art'reo",
+      tagline: t(req.lang, 'meta.tagline'),
+      url: process.env.SITE_URL || 'http://localhost:3000',
+    };
+    res.locals.unread = unreadRow.n;
+    if (req.user) res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  } catch (error) {
+    next(error);
+  }
 };
 
 const rateLimit = ({ windowMs = 60_000, max = 10, name = 'global', json = false } = {}) => {

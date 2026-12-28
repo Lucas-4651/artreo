@@ -2,15 +2,15 @@
 
 FROM node:22-alpine
 
-# su-exec permet de démarrer en root (pour préparer le disque persistant)
+# su-exec permet de démarrer en root (pour préparer le disque de secours)
 # puis d’exécuter l’application avec l’utilisateur « node ».
-RUN apk add --no-cache su-exec
+# postgresql-client fournit pg_dump / pg_restore pour les sauvegardes.
+RUN apk add --no-cache su-exec postgresql-client
 
 WORKDIR /app
 
 ENV NODE_ENV=production \
     PORT=3000 \
-    DATA_DIR=/data \
     UPLOAD_DIR=/data/uploads
 
 COPY package.json package-lock.json ./
