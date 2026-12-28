@@ -135,27 +135,80 @@
     };
     for (let i = 0; i < 3; i++) loadNext();
 
-    /* ---------- L'avatar ---------- */
+    /* ---------- Avatar style jeu vidéo ---------- */
+    const skin = '#8d5a3a', hairC = '#1a1310', jacket = '#A94227', shirt = '#F2E9DA';
+    const pants = '#1D3557', shoe = '#191310', sash = '#CF9236';
+
     const av = new T.Group();
-    scene.add(av);
-    add(plane(1, 1), basic({ map: halo('rgba(0,0,0,.55)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }), 0, 0.01, 0, av).rotation.x = -Math.PI / 2;
-    add(new T.CylinderGeometry(0.19, 0.3, 0.74, 20), lam('#A94227'), 0, 1.06, 0, av);
-    add(new T.CylinderGeometry(0.236, 0.252, 0.13, 20), lam('#F2E9DA'), 0, 1.16, 0, av);
-    add(new T.SphereGeometry(0.2, 20, 16), lam('#8d5a3a'), 0, 1.65, 0, av);
-    add(new T.SphereGeometry(0.215, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), lam('#191310'), 0, 1.68, -0.015, av).rotation.x = -0.35;
-    const limb = (x, y, len, r, color) => {
-      const pivot = new T.Group();
-      pivot.position.set(x, y, 0); av.add(pivot);
-      add(new T.CylinderGeometry(r, r * 0.8, len, 10), lam(color), 0, -len / 2, 0, pivot);
-      return pivot;
-    };
-    const limbs = [limb(-0.12, 0.72, 0.72, 0.085, '#1D3557'), limb(0.12, 0.72, 0.72, 0.085, '#1D3557'),
-      limb(-0.28, 1.36, 0.6, 0.06, '#8d5a3a'), limb(0.28, 1.36, 0.6, 0.06, '#8d5a3a')];
     av.position.set(0, 0, P / 2 - 3.2);
     av.rotation.y = Math.PI;
+    scene.add(av);
+
+    // Ombre douce sous les pieds
+    add(new T.CircleGeometry(0.55, 28), basic({ map: halo('rgba(0,0,0,.55)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }), 0, 0.012, 0, av).rotation.x = -Math.PI / 2;
+
+    const body = new T.Group();
+    av.add(body);
+
+    // Jambes articulées : hanche -> genou -> pied
+    const makeLeg = (side) => {
+      const hip = new T.Group();
+      hip.position.set(side * 0.115, 0.9, 0);
+      body.add(hip);
+      add(new T.CapsuleGeometry(0.085, 0.28, 4, 10), lam(pants), 0, -0.2, 0, hip);
+      const knee = new T.Group();
+      knee.position.y = -0.43;
+      hip.add(knee);
+      add(new T.CapsuleGeometry(0.07, 0.26, 4, 10), lam(pants), 0, -0.19, 0, knee);
+      add(new T.BoxGeometry(0.15, 0.11, 0.28), lam(shoe), 0, -0.4, 0.055, knee);
+      return { hip, knee };
+    };
+    const legs = [makeLeg(-1), makeLeg(1)];
+
+    // Torse, chemise et écharpe lamba
+    const torso = new T.Group();
+    torso.position.y = 1.18;
+    body.add(torso);
+    add(new T.CapsuleGeometry(0.185, 0.32, 6, 14), lam(jacket), 0, 0, 0, torso).scale.set(1.22, 1, 0.78);
+    add(new T.BoxGeometry(0.17, 0.34, 0.045), lam(shirt), 0, 0.04, 0.135, torso);
+    const band = add(new T.CylinderGeometry(0.205, 0.205, 0.085, 18), lam(sash), 0, -0.24, 0, torso);
+    band.scale.set(1.18, 1, 0.8);
+
+    // Cou, tête et visage
+    add(new T.CylinderGeometry(0.055, 0.065, 0.1, 10), lam(skin), 0, 1.54, 0, body);
+    const head = new T.Group();
+    head.position.y = 1.68;
+    body.add(head);
+    add(new T.SphereGeometry(0.165, 22, 18), lam(skin), 0, 0, 0, head).scale.set(0.94, 1.06, 0.95);
+    const hairCap = add(new T.SphereGeometry(0.174, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), lam(hairC), 0, 0.012, -0.008, head);
+    hairCap.rotation.x = -0.14;
+    for (const side of [-1, 1]) {
+      add(new T.SphereGeometry(0.018, 10, 8), lam(hairC), side * 0.058, 0.012, 0.143, head).scale.z = 0.6;
+      add(new T.SphereGeometry(0.032, 10, 8), lam(skin), side * 0.155, 0, 0.005, head).scale.set(0.55, 1, 0.8);
+    }
+    add(new T.SphereGeometry(0.023, 10, 8), lam('#7a4c31'), 0, -0.025, 0.158, head).scale.set(0.8, 1.1, 1.1);
+
+    // Bras articulés : épaule -> coude -> main
+    const makeArm = (side) => {
+      const sh = new T.Group();
+      sh.position.set(side * 0.255, 1.39, 0);
+      body.add(sh);
+      const rest = side * 0.08;
+      sh.rotation.z = rest;
+      add(new T.CapsuleGeometry(0.062, 0.2, 4, 10), lam(jacket), 0, -0.16, 0, sh);
+      const elbow = new T.Group();
+      elbow.position.y = -0.33;
+      sh.add(elbow);
+      add(new T.CapsuleGeometry(0.052, 0.19, 4, 10), lam(jacket), 0, -0.14, 0, elbow);
+      add(new T.SphereGeometry(0.06, 12, 10), lam(skin), 0, -0.31, 0, elbow);
+      elbow.rotation.x = -0.22;
+      return { sh, elbow, rest };
+    };
+    const arms = [makeArm(-1), makeArm(1)];
 
     /* ---------- Visite et fiche ---------- */
-    let yaw = 0, focus = null, last = 0, goal = null, sheetH = 0, shift = 0, phase = 0, W = 1, Hpx = 1;
+    let yaw = 0, focus = null, last = 0, goal = null, sheetH = 0, shift = 0, W = 1, Hpx = 1;
+    let stride = 0, strideBlend = 0, time = 0;
     const clamp = (v, m) => Math.max(-m, Math.min(m, v));
     const mg = document.documentElement.lang === 'mg';
     function look(i) {
@@ -231,7 +284,7 @@
 
     const clock = new T.Clock();
     const vel = { x: 0, z: 0 };
-    const eye = new T.Vector3(0, 2.35, P / 2 - 0.25), aim = new T.Vector3(0, 1.45, P / 2 - 5);
+    const eye = new T.Vector3(0, 2.15, P / 2 - 0.25), aim = new T.Vector3(0, 1.25, P / 2 - 5);
     const wantEye = new T.Vector3(), wantAim = new T.Vector3();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frames = 0, spent = 0;
@@ -263,14 +316,29 @@
       p.x = clamp(p.x + vel.x * dt, L / 2 - 0.6);
       p.z = clamp(p.z + vel.z * dt, P / 2 - 0.6);
 
+      // Orientation et animation humaine du personnage
+      time += dt;
       const speed = Math.hypot(vel.x, vel.z);
       if (speed > 0.2) {
         const turn = Math.atan2(vel.x, vel.z) - av.rotation.y;
-        av.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
-        phase += speed * dt * 2.8;
+        av.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 12));
       }
-      const swing = Math.sin(phase) * Math.min(1, speed / 3) * 0.6;
-      limbs.forEach((l, i) => { l.rotation.x = i === 0 || i === 3 ? swing : -swing; });
+      const targetBlend = focus === null ? Math.min(1, speed / 1.4) : 0;
+      strideBlend += (targetBlend - strideBlend) * (1 - Math.exp(-dt * 9));
+      if (strideBlend > 0.02) stride += dt * (1.4 + speed * 2.3);
+      const swing = Math.sin(stride) * strideBlend;
+      body.position.y = Math.abs(Math.sin(stride)) * 0.045 * strideBlend + Math.sin(time * 1.8) * 0.006;
+      body.rotation.x = 0.055 * strideBlend;
+      legs[0].hip.rotation.x = swing * 0.62;
+      legs[1].hip.rotation.x = -swing * 0.62;
+      legs[0].knee.rotation.x = Math.max(0, -Math.sin(stride)) * 0.8 * strideBlend + 0.06 * strideBlend;
+      legs[1].knee.rotation.x = Math.max(0, Math.sin(stride)) * 0.8 * strideBlend + 0.06 * strideBlend;
+      arms[0].sh.rotation.x = -swing * 0.55;
+      arms[1].sh.rotation.x = swing * 0.55;
+      arms[0].sh.rotation.z = arms[0].rest - Math.abs(swing) * 0.04;
+      arms[1].sh.rotation.z = arms[1].rest + Math.abs(swing) * 0.04;
+      arms[0].elbow.rotation.x = -0.22 - Math.max(0, -swing) * 0.4;
+      arms[1].elbow.rotation.x = -0.22 - Math.max(0, swing) * 0.4;
 
       if (focus !== null) {
         // Recul exact pour que le tableau tienne entre le titre et la fiche
@@ -279,8 +347,8 @@
         wantEye.copy(a.g.position); wantEye.x += a.n * d;
         wantAim.copy(a.g.position);
       } else {
-        wantEye.set(clamp(p.x + s * 3, L / 2 - 0.25), 2.35, clamp(p.z + c * 3, P / 2 - 0.25));
-        wantAim.set(p.x - s * 1.5, 1.45, p.z - c * 1.5);
+        wantEye.set(clamp(p.x + s * 3.4, L / 2 - 0.25), 2.15, clamp(p.z + c * 3.4, P / 2 - 0.25));
+        wantAim.set(p.x - s * 1.4, 1.25, p.z - c * 1.4);
       }
       const k = calm ? 1 : 1 - Math.exp(-dt * 6); // caméra amortie, identique à 30 ou 120 Hz
       eye.lerp(wantEye, k);
