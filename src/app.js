@@ -72,6 +72,13 @@ app.use(mw.sessionUser);
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '200kb' }));
+// Express 5 laisse req.body undefined si la requête n'a pas de corps ou de
+// Content-Type reconnu : on normalise pour que les routes puissent lire
+// sereinement req.body.return_to, req.body.status, etc.
+app.use((req, res, next) => {
+  if (req.body === undefined || req.body === null) req.body = {};
+  next();
+});
 
 app.use(mw.ensureCsrf);
 app.use(mw.locals);

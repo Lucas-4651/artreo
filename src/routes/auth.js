@@ -47,7 +47,7 @@ router.post(
       password: ['required', ['max', 200]],
     }, req.lang);
 
-    const nextUrl = safeNext(req.body.next);
+    const nextUrl = safeNext(req.body?.next);
     if (!ok) {
       return res.status(400).render('pages/login', {
         title: t(req.lang, 'auth.loginTitle'),
@@ -143,9 +143,9 @@ router.post('/auth/sortir', async (req, res) => {
 });
 
 router.post('/lang', (req, res) => {
-  const lang = req.body.lang === 'mg' ? 'mg' : 'fr';
+  const lang = req.body?.lang === 'mg' ? 'mg' : 'fr';
   res.cookie('artreo_lang', lang, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', path: '/' });
-  const back = safeNext(req.body.next) || req.get('referer') || '/';
+  const back = safeNext(req.body?.next) || req.get('referer') || '/';
   res.redirect(back);
 });
 

@@ -5,7 +5,9 @@ FROM node:22-alpine
 # su-exec permet de démarrer en root (pour préparer le disque de secours)
 # puis d’exécuter l’application avec l’utilisateur « node ».
 # postgresql-client fournit pg_dump / pg_restore pour les sauvegardes.
-RUN apk add --no-cache su-exec postgresql-client
+# La version de pg_dump doit être >= celle du serveur (Neon PostgreSQL 18).
+RUN apk add --no-cache su-exec postgresql-client \
+ && pg_dump --version
 
 WORKDIR /app
 

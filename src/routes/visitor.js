@@ -322,7 +322,7 @@ router.post('/messages', rateLimit({ name: 'message', windowMs: 60_000, max: 5 }
   const subject = String(req.body.subject || '').trim().slice(0, 140);
   const recipient = Number.isInteger(to) ? await data.userById(to) : null;
 
-  const redirectBack = safePath(req.body.return_to) || '/messages';
+  const redirectBack = safePath(req.body?.return_to) || '/messages';
 
   if (!recipient || recipient.status !== 'active' || recipient.id === req.user.id) {
     res.flash('err.notFound', {}, 'error');

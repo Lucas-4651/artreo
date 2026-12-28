@@ -259,10 +259,10 @@ router.post('/admin/oeuvres/:id/statut', async (req, res) => {
     res.flash('err.notFound', {}, 'error');
     return res.redirect('/admin/oeuvres');
   }
-  const status = ['draft', 'published', 'archived'].includes(req.body.status) ? req.body.status : 'draft';
+  const status = ['draft', 'published', 'archived'].includes(req.body?.status) ? req.body.status : 'draft';
   await q.run("UPDATE artworks SET status = ?, updated_at = NOW() WHERE id = ?", status, work.id);
   res.flash(status === 'published' ? 'flash.published' : 'flash.updated');
-  res.redirect(safePath(req.body.return_to) || '/admin/oeuvres');
+  res.redirect(safePath(req.body?.return_to) || '/admin/oeuvres');
 });
 
 router.post('/admin/oeuvres/:id/une', async (req, res) => {
@@ -274,7 +274,7 @@ router.post('/admin/oeuvres/:id/une', async (req, res) => {
   const next = work.featured ? 0 : 1;
   await q.run('UPDATE artworks SET featured = ? WHERE id = ?', next, work.id);
   res.flash(next ? 'flash.featured' : 'flash.unfeatured');
-  res.redirect(safePath(req.body.return_to) || '/admin/oeuvres');
+  res.redirect(safePath(req.body?.return_to) || '/admin/oeuvres');
 });
 
 router.post('/admin/oeuvres/:id/supprimer', async (req, res) => {
@@ -392,7 +392,7 @@ router.post('/admin/commentaires/:id/statut', async (req, res) => {
   const next = comment.status === 'visible' ? 'hidden' : 'visible';
   await q.run('UPDATE comments SET status = ? WHERE id = ?', next, comment.id);
   res.flash(next === 'visible' ? 'flash.visible' : 'flash.hidden');
-  res.redirect(safePath(req.body.return_to) || '/admin/commentaires');
+  res.redirect(safePath(req.body?.return_to) || '/admin/commentaires');
 });
 
 router.post('/admin/commentaires/:id/supprimer', async (req, res) => {

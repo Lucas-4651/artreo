@@ -3,7 +3,7 @@
 **La galerie communautaire de l’art malgache.** Une application web mobile-first, bilingue français / malgache, installable comme application (PWA) et empaquetable en APK Android.
 
 > **Démo en ligne : <https://artreo.onrender.com>** — offre Render gratuite (voir [Déploiement](#déploiement)).
-> Comptes de démo, mot de passe **`Artreo-Lamba-2026`** sur cette instance.
+> Les comptes de démonstration de l’instance publique sont verrouillés ; créez un compte pour tester.
 
 Le parti pris visuel — **« Lamba & Terre »** — associe terre cuite, ocre et indigo profond, un grain de raphia, une serif éditoriale (Fraunces) et un grotesque sobre (Instrument Sans). Pas de dégradé violet, pas de carte générique : une galerie qui ressemble à un lieu, pas à un modèle.
 
@@ -129,19 +129,14 @@ cp .env.example .env
 
 ## Comptes de démonstration
 
-Mot de passe par défaut en local : **`artreo2026`** (modifiable avec `SEED_PASSWORD`).
-Sur l’instance en ligne <https://artreo.onrender.com>, `SEED_PASSWORD` est défini :
-le mot de passe est **`Artreo-Lamba-2026`**.
+En local, `npm run db:seed` crée les comptes de démo avec le mot de passe
+`artreo2026` (modifiable avec `SEED_PASSWORD`).
 
-| Rôle | E-mail |
-|---|---|
-| Admin | `admin@artreo.mg` |
-| Artiste | `soa@artreo.mg` |
-| Artiste | `tovo@artreo.mg` |
-| Artiste | `miora@artreo.mg` |
-| Artiste | `faly@artreo.mg` |
-| Visiteur | `hery@artreo.mg` |
-| Visiteur | `nadia@artreo.mg` |
+En production, l’instance <https://artreo.onrender.com> a été sécurisée avant
+l’ouverture : `SEED_ON_BOOT=0`, les comptes visiteurs de démo sont suspendus et
+les mots de passe des comptes artistes/admin ont été régénérés
+(`npm run launch:secure -- --apply`). Les nouveaux identifiants ne sont pas dans
+Git.
 
 La base de démonstration contient 5 catégories, 17 œuvres (dont 2 brouillons), des commentaires, des favoris et des messages.
 
@@ -159,6 +154,7 @@ La base de démonstration contient 5 catégories, 17 œuvres (dont 2 brouillons)
 | `npm run db:reset` | Efface et réinsère les données de démo |
 | `npm run db:migrate:sqlite` | Importe l’ancienne base `data/artreo.db` vers PostgreSQL |
 | `npm run uploads:to-s3` | Copie les images locales vers Neon Object Storage / S3 |
+| `npm run launch:secure` | Simule / applique (`-- --apply`) la sécurisation des comptes de démo |
 | `npm run backup` | Sauvegarde PostgreSQL avec `pg_dump` dans `backups/` |
 | `npm run icons` | Génère les icônes PWA (PNG, sans dépendance) |
 | `npm run art` | Génère les 18 visuels SVG de démonstration |
@@ -470,8 +466,8 @@ Le service a été créé via l’API Render : `render.yaml` sert de référence
 encore lié comme Blueprint. Un `render blueprint launch` créera un second service.
 
 > En gratuit, Render endort le service après ~15 min d'inactivité : la première
-> requête suivante prend 30–60 s. Et **le mot de passe des comptes de démo est celui
-> de `SEED_PASSWORD`** (`Artreo-Lamba-2026` en ligne), pas `artreo2026`.
+> requête suivante prend 30–60 s. Les comptes de démo de l’instance publique sont
+> verrouillés ; les identifiants ne sont pas versionnés dans Git.
 
 ---
 
@@ -486,7 +482,7 @@ encore lié comme Blueprint. Un `render blueprint launch` créera un second serv
 - Rate limiting sur connexion, inscription, commentaires, messages et actions admin.
 - Rôles vérifiés côté serveur ; les pages privées ne sont jamais mises en cache.
 
-Avant une mise en production : changer `SEED_PASSWORD`, supprimer ou désactiver les comptes de démo, sauvegarder la base, vérifier `SITE_URL`.
+Avant une mise en production : exécuter `npm run launch:secure -- --apply`, passer `SEED_ON_BOOT=0`, sauvegarder la base, vérifier `SITE_URL` et utiliser `sslmode=verify-full`. Le guide de test avec de vrais utilisateurs est dans [`docs/TESTEURS_BETA.md`](docs/TESTEURS_BETA.md).
 
 ---
 

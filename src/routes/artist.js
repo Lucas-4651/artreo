@@ -281,11 +281,11 @@ router.post(
 router.post('/atelier/oeuvres/:id/statut', async (req, res, next) => {
   const work = await ownWork(req);
   if (!work) return next();
-  const action = req.body.action;
+  const action = req.body?.action;
   const nextStatus = action === 'publish' ? 'published' : action === 'archive' ? 'archived' : 'draft';
   await q.run('UPDATE artworks SET status = ?, updated_at = NOW() WHERE id = ?', nextStatus, work.id);
   res.flash(action === 'publish' ? 'flash.published' : action === 'archive' ? 'flash.updated' : 'flash.unpublished');
-  res.redirect(safePath(req.body.return_to) || '/atelier/oeuvres');
+  res.redirect(safePath(req.body?.return_to) || '/atelier/oeuvres');
 });
 
 router.post('/atelier/oeuvres/:id/supprimer', async (req, res, next) => {

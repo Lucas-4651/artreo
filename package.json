@@ -16,6 +16,7 @@
     "db:reset": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/seed.js --reset",
     "db:migrate:sqlite": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/migrate-sqlite-to-pg.mjs",
     "uploads:to-s3": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/migrate-uploads-to-s3.mjs",
+    "launch:secure": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/secure-demo-accounts.mjs",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/backup.mjs",
     "test:prod": "node --no-warnings scripts/e2e-prod.mjs",
     "icons": "node scripts/make-icons.mjs",

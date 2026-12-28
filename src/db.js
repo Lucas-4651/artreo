@@ -24,7 +24,7 @@ const poolConfig = {
 };
 
 // Option utile pour un PostgreSQL géré dont le certificat n'est pas reconnu.
-// Par défaut, pg applique sslmode présent dans DATABASE_URL (ex. ?sslmode=require).
+// Par défaut, pg applique sslmode présent dans DATABASE_URL (préférer ?sslmode=verify-full).
 const sslMode = process.env.PGSSLMODE;
 if (sslMode === 'no-verify') poolConfig.ssl = { rejectUnauthorized: false };
 else if (sslMode === 'require') poolConfig.ssl = { rejectUnauthorized: false };

@@ -26,10 +26,23 @@ const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '
 const target = path.join(dir, `artreo-${stamp}.dump`);
 const pgDump = process.env.PG_DUMP || 'pg_dump';
 
+// Avec sslmode=verify-full, libpq exige un certificat racine. Les certificats
+// système conviennent pour Neon : PGSSLROOTCERT=system (PostgreSQL 17+).
+const childEnv = { ...process.env };
+if (
+  /(?:^|[?&])sslmode=verify-full(?:&|$)/.test(databaseUrl) &&
+  !/(?:^|[?&])sslrootcert=/.test(databaseUrl) &&
+  !childEnv.PGSSLROOTCERT
+) {
+  const version = spawnSync(pgDump, ['--version'], { encoding: 'utf8' });
+  const major = Number((version.stdout || '').match(/(\d+)(?:\.\d+)?/)?.[1] || 0);
+  if (major >= 17) childEnv.PGSSLROOTCERT = 'system';
+}
+
 const result = spawnSync(
   pgDump,
   ['--format=custom', '--no-owner', '--no-privileges', '--file', target, '--dbname', databaseUrl],
-  { stdio: ['ignore', 'inherit', 'inherit'] },
+  { stdio: ['ignore', 'inherit', 'inherit'], env: childEnv },
 );
 
 if (result.error) {

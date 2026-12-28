@@ -10,8 +10,8 @@ Ce guide résume tout ce qui doit être vérifié avant d’ouvrir Art’reo au 
 | `SITE_URL` | `https://artreo.onrender.com` | Liens canoniques, partages, sitemap. Un avertissement est loggé si absent/localhost |
 | `PORT` | `3000` (ou imposé par l’hébergeur) | Port HTTP interne |
 | `HOST` | `0.0.0.0` | Interface d’écoute |
-| `DATABASE_URL` | `postgresql://…@ep-xxx-pooler…neon.tech/neondb?sslmode=require` | **Obligatoire.** Base PostgreSQL permanente (Neon : URL *pooled* avec `-pooler`) |
-| `DATABASE_URL_DIRECT` | `postgresql://…@ep-xxx…neon.tech/neondb?sslmode=require` | Optionnel mais recommandé sur Neon : URL *directe* (sans `-pooler`) pour `npm run db:migrate:sqlite` et `npm run backup` |
+| `DATABASE_URL` | `postgresql://…@ep-xxx-pooler…neon.tech/neondb?sslmode=verify-full` | **Obligatoire.** Base PostgreSQL permanente (Neon : URL *pooled* avec `-pooler`) |
+| `DATABASE_URL_DIRECT` | `postgresql://…@ep-xxx…neon.tech/neondb?sslmode=verify-full` | Optionnel mais recommandé sur Neon : URL *directe* (sans `-pooler`) pour `npm run db:migrate:sqlite` et `npm run backup` |
 | `PGSSLMODE` | `require` / `verify-full` / `no-verify` / `disable` | Optionnel. Par défaut, le `sslmode` présent dans `DATABASE_URL` s’applique |
 | `PG_POOL_MAX` | `10` | Optionnel. Taille maximale du pool de connexions PostgreSQL |
 | `UPLOAD_DIR` | `/data/uploads` | Secours local si le stockage objet n’est pas configuré (disque persistant obligatoire) |
@@ -39,7 +39,7 @@ Les images envoyées sont stockées dans **Neon Object Storage** (compatible S3)
 - Dans le tableau de bord Neon (**Connect**), récupère les deux chaînes :
   - **Pooled connection** (l’hôte contient `-pooler`) → `DATABASE_URL` pour l’application ;
   - **Direct connection** (sans `-pooler`) → `DATABASE_URL_DIRECT` pour les scripts de maintenance (`db:migrate:sqlite`, `backup`).
-- Conserve `?sslmode=require` (ou `?sslmode=verify-full`, les certificats Neon étant valides).
+- Utilise `?sslmode=verify-full` (les certificats Neon étant valides ; `require` est déprécié).
 - `PG_POOL_MAX=5` est un bon réglage pour un petit service.
 - `npm run db:seed` crée le schéma et les données de démo si la base est vide ; `npm run db:reset` repart de zéro.
 - Le schéma (`src/schema.sql`) est aussi créé automatiquement au démarrage de l’application.
@@ -84,7 +84,7 @@ Les noms de fichiers sont conservés, donc les URLs déjà stockées en base res
 
 ### Sauvegarde de la base
 
-Prérequis : `pg_dump` (paquet `postgresql-client`, déjà présent dans l’image Docker).
+Prérequis : `pg_dump` (paquet `postgresql-client`, déjà présent dans l’image Docker). **La version majeure de `pg_dump` doit être au moins égale à celle du serveur** (Neon est actuellement en PostgreSQL 18 : utiliser `postgresql-client-18` ou plus récent).
 
 ```bash
 npm run backup
@@ -92,7 +92,7 @@ npm run backup
 npm run backup -- /chemin/vers/sauvegardes
 ```
 
-La commande crée `backups/artreo-AAAAMMJJ-HHMMSS.dump` (format custom PostgreSQL). Si `DATABASE_URL_DIRECT` est défini, il est utilisé automatiquement (recommandé sur Neon).
+La commande crée `backups/artreo-AAAAMMJJ-HHMMSS.dump` (format custom PostgreSQL). Si `DATABASE_URL_DIRECT` est défini, il est utilisé automatiquement (recommandé sur Neon). Avec `sslmode=verify-full`, le script ajoute automatiquement `PGSSLROOTCERT=system` pour `pg_dump` (PostgreSQL 17+) ; sinon définir `PGSSLROOTCERT` ou `sslrootcert=`.
 Sur un hébergeur, pense aussi aux sauvegardes automatiques / snapshots de la base gérée (Neon : historique / PITR selon l’offre).
 
 Le dump PostgreSQL ne contient **pas** les images. Avec Neon Object Storage, elles sont versionnées avec la branche Neon (PITR/snapshots selon l’offre) ; en stockage local, sauvegarde séparément `UPLOAD_DIR`.
@@ -101,9 +101,11 @@ Le dump PostgreSQL ne contient **pas** les images. Avec Neon Object Storage, ell
 
 ```bash
 DIRECT_URL="${DATABASE_URL_DIRECT:-$DATABASE_URL}"
-pg_restore --clean --if-exists --no-owner --no-privileges \
+PGSSLROOTCERT=system pg_restore --clean --if-exists --no-owner --no-privileges \
   --dbname "$DIRECT_URL" backups/artreo-AAAAMMJJ-HHMMSS.dump
 ```
+
+Si `DATABASE_URL_DIRECT` contient déjà `?sslmode=verify-full`, `PGSSLROOTCERT=system` peut être nécessaire. Idéalement, tester la restauration dans une branche Neon de test pour ne pas écraser la production.
 
 1. Idéalement arrêter l’application ou les écritures pendant la restauration.
 2. Restaurer le dump dans la base cible.
@@ -123,7 +125,7 @@ pg_restore --clean --if-exists --no-owner --no-privileges \
 - **HTTPS obligatoire** : PWA, cookies `Secure`, service worker et en-têtes HSTS.
 - **Reverse proxy** : transmettre `X-Forwarded-Proto` (Caddy/Nginx/Render/Fly le font). `trust proxy` est activé côté Express.
 - **Secrets** : `DATABASE_URL`, `DATABASE_URL_DIRECT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SEED_PASSWORD`, `ADMIN_PASSWORD` en variables d’environnement secrètes de l’hébergeur, jamais dans Git.
-- **Comptes de démo** : en production réelle, changer les mots de passe ou supprimer les comptes de démonstration. `SEED_ON_BOOT=1` est prévu pour une démo fraîche, pas pour une base de production durable.
+- **Comptes de démo** : avant ouverture, lancer `npm run launch:secure` (simulation) puis `npm run launch:secure -- --apply`. Le script suspend les visiteurs de démo, régénère les mots de passe artistes/admin, supprime leurs sessions et écrit les identifiants dans `backups/launch-credentials-*.txt` (mode 600, ignoré par Git). Ensuite, passer `SEED_ON_BOOT=0`. `SEED_ON_BOOT=1` est prévu pour une démo fraîche, pas pour une base de production durable.
 - **En-têtes actifs** : CSP stricte (`script-src 'self'`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy`, HSTS en HTTPS.
 - **API** : réponses en `Cache-Control: private, no-store`.
 - **Uploads** : 8 Mo max, types image contrôlés par signature binaire, noms générés.
@@ -142,8 +144,9 @@ pg_restore --clean --if-exists --no-owner --no-privileges \
 6. Vérifier les en-têtes avec `curl -I https://votre-domaine.tld/`.
 7. Vérifier le manifeste PWA, le service worker et l’installation sur mobile.
 8. Tester une sauvegarde `npm run backup` et vérifier la taille du fichier produit ; vérifier aussi la sauvegarde/PITR du stockage objet.
-9. Vérifier que `SEED_ON_BOOT` est désactivé ou que `SEED_PASSWORD` est défini solidement.
+9. Vérifier que `SEED_ON_BOOT=0` et que les comptes de démo sont verrouillés (`npm run launch:secure`).
 10. Vérifier `SITE_URL` (pas de `localhost`).
+11. Pour une bêta : dérouler le protocole de test avec de vrais utilisateurs (`docs/TESTEURS_BETA.md`) et corriger les P0/P1 avant l’ouverture publique.
 
 ## 6. Déploiement Docker
 
@@ -154,8 +157,8 @@ docker build -t artreo .
 docker run -d --name artreo -p 3000:3000 \
   -e NODE_ENV=production \
   -e SITE_URL=https://artreo.mg \
-  -e DATABASE_URL="postgresql://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require" \
-  -e DATABASE_URL_DIRECT="postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" \
+  -e DATABASE_URL="postgresql://user:pass@ep-xxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=verify-full" \
+  -e DATABASE_URL_DIRECT="postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=verify-full" \
   -e S3_BUCKET="artreo-uploads" \
   -e AWS_ENDPOINT_URL_S3="https://..." \
   -e AWS_REGION="..." \

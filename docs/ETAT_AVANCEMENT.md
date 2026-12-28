@@ -148,6 +148,19 @@ Couverture :
 - **Messagerie** : envoi visiteur → artiste, boîte d’envoi, lecture/marquage lu, réponse artiste, fil complet, accès tiers bloqué (`403`).
 - **Nettoyage** : tous les comptes/œuvres/catégories/commentaires/messages de test supprimés, **5 objets S3** de test supprimés et vérifiés en `404`, compteurs restaurés à l’identique (`7 users`, `17 artworks`, `5 categories`, `8 comments`, `8 favorites`, `4 messages`).
 
+### 2.7 Préparation du lancement (28 décembre 2026)
+
+- **Comptes de démo sécurisés en production** : `npm run launch:secure -- --apply` exécuté sur Neon.
+  - Visiteurs de démo `hery@artreo.mg` et `nadia@artreo.mg` suspendus, sessions supprimées.
+  - Mots de passe des 4 artistes de démo et de `admin@artreo.mg` régénérés aléatoirement, sessions supprimées.
+  - Identifiants écrits uniquement dans `backups/launch-credentials-20261228T200532Z.txt` (mode 600, ignoré par Git), à importer dans un gestionnaire de mots de passe puis à supprimer.
+  - `SEED_ON_BOOT=0` positionné sur le service Render.
+- **SSL PostgreSQL** : `sslmode=require` remplacé par `sslmode=verify-full` dans `.env` et dans les variables Render `DATABASE_URL` / `DATABASE_URL_DIRECT`.
+- **Robustesse `req.body`** : middleware de normalisation (`req.body ?? {}`) dans `src/app.js` + accès optionnels dans les routes admin/artiste/visiteur/auth.
+- **Kit de test utilisateurs** : `docs/TESTEURS_BETA.md` (profils, scénarios, guide d’animation, questionnaire, gravités, planning, synthèse) et `docs/testeurs-retours-modele.csv`.
+- **README** : suppression du mot de passe de démo public, mention du script `launch:secure` et du guide testeurs.
+- **Sauvegarde testée** : dump réel de la base de prod créé avec `pg_dump 18.7` dans `/tmp/opencode/backups/artreo-20261228T200738Z.dump` (32 Ko), TOC `pg_restore --list` vérifiée (8 tables + données). Points découverts : Neon sert PostgreSQL 18.7 (le client `pg_dump` 17 échoue) et `sslmode=verify-full` exige `PGSSLROOTCERT=system` pour libpq ; `scripts/backup.mjs` le gère désormais automatiquement. Restauration complète à faire dans une branche Neon de test avant le lancement.
+
 ---
 
 ## 3. État local actuel
@@ -160,9 +173,9 @@ Couverture :
 
 ## 4. Points de vigilance / dette technique
 
-1. **Comptes de démonstration avec mot de passe connu** : la production est initialisée avec le mot de passe de démo (`Artreo-Lamba-2026`) et `SEED_ON_BOOT=1`. Avant ouverture publique : changer les mots de passe, supprimer les comptes de démo inutiles, puis passer `SEED_ON_BOOT=0` (la base n’a plus besoin d’être réinitialisée).
-2. **Avertissement SSL `pg`** : les URLs Neon contiennent `sslmode=require`, ce qui produit un warning de dépréciation dans les logs (`pg` v9 à venir). Remplacer par `?sslmode=verify-full` dans `.env` et les variables Render (ou passer `PGSSLMODE=verify-full`) supprime l’avertissement.
-3. **Robustesse `req.body`** : certaines routes admin lisent `req.body.return_to` ; une requête POST sans corps ni `Content-Type` provoque une `500` (`Cannot read properties of undefined`). Les formulaires navigateur envoient toujours `_csrf` donc le fonctionnement normal est bon, mais un durcissement `req.body?.return_to` est conseillé.
+1. ~~**Comptes de démonstration avec mot de passe connu**~~ — traité le 28/12 : comptes verrouillés via `npm run launch:secure -- --apply`, `SEED_ON_BOOT=0` sur Render, mot de passe retiré du README. Penser à supprimer le fichier local `backups/launch-credentials-*.txt` après transfert dans un gestionnaire de mots de passe.
+2. ~~**Avertissement SSL `pg`**~~ — traité : `sslmode=verify-full` dans `.env` et sur Render.
+3. ~~**Robustesse `req.body`**~~ — traité : normalisation dans `src/app.js` et accès optionnels dans les routes.
 4. **Plan Render gratuit** : l’instance peut s’endormir après inactivité (démarrage à froid) et n’offre pas de disque persistant ; c’est pour cela que PostgreSQL et les images sont externalisés sur Neon. Les sauvegardes `pg_dump` doivent être testées périodiquement (`npm run backup`) et les snapshots/PITR Neon vérifiés.
 5. **`render.yaml` non lié au service existant** : les variables secrètes ont été configurées sur le service Render via l’API ; `render.yaml` reste la référence de configuration pour un futur Blueprint.
 6. **Dépendance à ne pas oublier** : les identifiants S3 et `DATABASE_URL` sont à renseigner dans tout nouvel environnement (Render, Docker, autre hébergeur) ; les 5 variables S3 vont toujours ensemble.
