@@ -6,6 +6,7 @@ const multer = require('multer');
 const mw = require('./middleware');
 const { t } = require('./i18n');
 const { cleanupSessions } = require('./auth');
+const { q } = require('./db');
 
 const app = express();
 
@@ -15,6 +16,25 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 
 app.use(mw.securityHeaders);
+
+// Sonde de santé pour Render / Fly / Docker (aucune information sensible).
+app.get('/healthz', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    q.get('SELECT 1 AS ok');
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('[artreo] healthz', error);
+    res.status(503).json({ ok: false });
+  }
+});
+
+// Les réponses d'API sont personnalisées ou sensibles au contexte : jamais en cache.
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  next();
+});
+
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {
     maxAge: '7d',

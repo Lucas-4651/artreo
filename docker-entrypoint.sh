@@ -8,7 +8,7 @@ if [ "$(id -u)" = "0" ]; then
 
   # SEED_ON_BOOT=1 insère les données de démonstration si la base est vide.
   if [ "${SEED_ON_BOOT:-0}" = "1" ]; then
-    su-exec node:node node --disable-warning=ExperimentalWarning src/seed.js || true
+    su-exec node:node node --disable-warning=ExperimentalWarning src/seed.js
   fi
 
   exec su-exec node:node "$@"

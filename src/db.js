@@ -32,4 +32,13 @@ const q = {
   },
 };
 
-module.exports = { db, q, DATA_DIR };
+const closeDb = () => {
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    db.close();
+  } catch {
+    /* déjà fermée */
+  }
+};
+
+module.exports = { db, q, DATA_DIR, closeDb };

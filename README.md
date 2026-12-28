@@ -109,7 +109,8 @@ cp .env.example .env
 | `HOST` | `0.0.0.0` | Interface d’écoute |
 | `DATA_DIR` | `./data` | Dossier de la base SQLite |
 | `UPLOAD_DIR` | `./public/uploads` | Dossier des images envoyées |
-| `SEED_PASSWORD` | `artreo2026` | Mot de passe des comptes de démo |
+| `SEED_PASSWORD` | `artreo2026` en dev | Mot de passe des comptes de démo. **Obligatoire en production** si `SEED_ON_BOOT=1` (sinon le conteneur s’arrête) |
+| `ADMIN_PASSWORD` | — | Mot de passe spécifique du compte admin de démo (optionnel) |
 | `SEED_ON_BOOT` | — | `1` : insère les données de démo au démarrage du conteneur si la base est vide |
 | `TWA_PACKAGE_NAME` | — | Package Android pour `assetlinks.json` |
 | `TWA_SHA256` | — | Empreinte de signature (une ou plusieurs, séparées par des virgules) |
@@ -146,6 +147,7 @@ La base de démonstration contient 5 catégories, 17 œuvres (dont 2 brouillons)
 | `npm run dev:css` | Tailwind en watch |
 | `npm run db:seed` | Insère les données de démo si la base est vide |
 | `npm run db:reset` | Efface et réinsère les données de démo |
+| `npm run backup` | Sauvegarde cohérente de la base SQLite dans `backups/` |
 | `npm run icons` | Génère les icônes PWA (PNG, sans dépendance) |
 | `npm run art` | Génère les 18 visuels SVG de démonstration |
 | `npm run fonts` | Télécharge et auto-héberge les polices |
@@ -194,7 +196,10 @@ Scripts d’appoint (utilisés par la CI Android, pas par le développement quot
 │   ├── sw.js                 # service worker
 │   ├── manifest.webmanifest  # manifeste PWA
 │   └── uploads/              # images utilisateurs (ignoré par git)
-├── scripts/                  # générateurs (icônes, art, polices, tunnel, Android)
+├── scripts/                  # générateurs (icônes, art, polices, tunnel, Android) + backup.mjs
+├── docs/
+│   ├── PRODUCTION.md         # checklist de mise en production, sauvegardes, santé
+│   └── MULTIJOUEUR.md        # cahier des charges du musée vivant multijoueur
 ├── .github/workflows/        # APK Capacitor + TWA Bubblewrap
 ├── Dockerfile                # image Node 22 non-root, disque /data
 ├── docker-entrypoint.sh      # prépare le volume puis lance l’app
@@ -233,26 +238,31 @@ GET /api/artistes/:id/musee   (API JSON des œuvres)
 
 ### Fonctionnement
 
-- Les œuvres publiées de l’artiste sont accrochées aux murs d’une salle 3D (sol ocre, murs argile, plafond).
-- Un avatar (bloc terre cuite + tête) se déplace avec les touches **ZQSD** ou les flèches.
-- La souris fait pivoter la caméra autour de l’avatar.
-- Cliquer sur un tableau ouvre un panneau avec le titre, la description et un lien vers la fiche complète.
+- Les œuvres publiées de l’artiste sont accrochées aux murs d’une salle 3D (sol bois, murs argile, plafonniers, plinthes et appliques).
+- **Avatar humain animé style jeu vidéo** : jambes et bras articulés, marche, orientation vers la direction de déplacement, caméra troisième personne.
+- **Navigation libre** : toucher le sol pour marcher, glisser pour regarder, touches **ZQSD** / flèches sur ordinateur (sans joystick virtuel).
+- **Plaques sous les œuvres** : titre et nom de l’artiste, comme dans un musée.
+- **Visite guidée** : démarre à la première œuvre, avec navigation œuvre précédente / suivante.
+- **Écran de chargement** avec progression réelle des œuvres.
+- Cliquer / toucher un tableau ouvre une fiche avec titre, description et lien vers l’œuvre complète.
 - Bouton « Quitter le musée » pour revenir au profil.
 
 ### Stack 3D
 
-- **Par défaut (sans WebGL)** : rendu en **CSS 3D pur** (`transform-style: preserve-3d`), fonctionne sur tous les navigateurs sans accélération matérielle. Fichier : `public/js/musee.js`.
-- **Si WebGL disponible** : bascule automatique sur **Three.js** (hébergé en local à `public/js/vendor/three.min.js` pour respecter la CSP `script-src 'self'`), avec textures réelles des couvertures d’œuvres.
+- **Three.js** hébergé en local (`public/js/vendor/three.min.js`) pour respecter la CSP `script-src 'self'`.
+- Textures peintes à la volée sur canvas, aucune ombre dynamique : pensé pour rester fluide sur mobile.
+- Si WebGL est indisponible, un message propre est affiché.
 
 ### Fichiers clés
 
 | Fichier | Rôle |
 |---------|------|
-| `views/pages/musee.ejs` | Page du musée (canvas + UI) |
-| `public/js/musee.js` | Moteur hybride CSS 3D / Three.js |
+| `views/pages/musee.ejs` | Page du musée (canvas, UI, chargement, fiche, visite guidée) |
+| `public/js/musee.js` | Moteur Three.js : salle, œuvres, avatar, navigation, étiquettes |
 | `public/js/vendor/three.min.js` | Three.js local (669 Ko) |
 | `src/routes/public.js` | Routes `/artistes/:id/musee` et `/api/artistes/:id/musee` |
-| `src/input.css` | Styles CSS 3D (`.musee-stage`, `.musee-panel`, etc.) |
+
+> **Prochaine évolution planifiée :** le musée vivant multijoueur (voir les autres visiteurs en temps réel, réactions, visite guidée partagée). Le cahier des charges complet est dans [`docs/MULTIJOUEUR.md`](docs/MULTIJOUEUR.md).
 
 ---
 
@@ -317,13 +327,17 @@ TWA_SHA256=AA:BB:CC:...
 
 **Instance en ligne : <https://artreo.onrender.com>** (Render, offre gratuite). Voir [Render](#render) pour les détails et le passage à un disque persistant.
 
+> Checklist complète de mise en production : [`docs/PRODUCTION.md`](docs/PRODUCTION.md).
+
 Règles générales :
 
 1. **HTTPS obligatoire** (PWA, cookies `Secure`, service worker). Un reverse proxy Caddy / Nginx convient.
 2. **Disque persistant** pour `DATA_DIR` et `UPLOAD_DIR`. Sans cela, la base et les images disparaissent à chaque redéploiement.
-3. Renseigner `SITE_URL` avec l’URL publique.
-4. Lancer `npm ci && npm run build:css` puis `npm start`.
-5. Sauvegarder `data/artreo.db` (et `-wal` / `-shm`) ainsi que `public/uploads`.
+3. Renseigner `SITE_URL` avec l’URL publique et `NODE_ENV=production`.
+4. Définir un `SEED_PASSWORD` solide si `SEED_ON_BOOT=1` (obligatoire en production), puis désactiver `SEED_ON_BOOT` une fois la base initialisée.
+5. Lancer `npm ci --omit=dev` puis `npm start` (le CSS est déjà compilé et versionné).
+6. Sauvegarder la base avec `npm run backup` et les images de `UPLOAD_DIR` séparément.
+7. Surveiller `GET /healthz` (sonde utilisée par Docker, Render et Fly.io).
 
 Exemple de `Caddyfile` :
 
@@ -340,7 +354,10 @@ artreo.mg {
 docker build -t artreo .
 docker run -d --name artreo -p 3000:3000 \
   -v artreo-data:/data \
+  -e NODE_ENV=production \
   -e SITE_URL=https://artreo.mg \
+  -e SEED_ON_BOOT=1 \
+  -e SEED_PASSWORD="un-mot-de-passe-solide" \
   artreo
 ```
 
@@ -399,7 +416,7 @@ Le service redéploie automatiquement à chaque `git push` sur `main`.
 | URL | <https://artreo.onrender.com> |
 | Dashboard | <https://dashboard.render.com/web/srv-dc7acjt9el5s73ctlnh0> |
 | Région / plan | Francfort (`frankfurt`) / `free` |
-| Runtime | Docker (`Dockerfile`), health check sur `/` |
+| Runtime | Docker (`Dockerfile`), health check sur `/healthz` |
 
 Le service a été créé via l’API Render : `render.yaml` sert de référence mais n’est pas
 encore lié comme Blueprint. Un `render blueprint launch` créera un second service.

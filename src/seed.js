@@ -15,7 +15,7 @@ const { hashPassword } = require('./auth');
 const { slugify } = require('./util');
 
 const RESET = process.argv.includes('--reset');
-const PASSWORD = process.env.SEED_PASSWORD || 'artreo2026';
+const PASSWORD = process.env.SEED_PASSWORD || (process.env.NODE_ENV === 'production' ? null : 'artreo2026');
 const DEMO_EMAILS = {
   admin: 'admin@artreo.mg',
   artist1: 'soa@artreo.mg',
@@ -127,6 +127,10 @@ const run = () => {
   if (existing > 0 && !RESET) {
     console.log(`  Base déjà remplie (${existing} comptes). Utilise « npm run db:reset » pour repartir de zéro.`);
     return;
+  }
+  if (!PASSWORD) {
+    console.error('  SEED_PASSWORD est obligatoire pour initialiser les données de démo en production.');
+    process.exit(1);
   }
   if (RESET) reset();
 
