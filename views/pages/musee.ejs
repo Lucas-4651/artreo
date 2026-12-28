@@ -1,83 +1,56 @@
-<%
-  const bio = pick(artist, 'bio', lang);
-  const workCount = (works || []).length;
-%>
+<% const mg = lang === 'mg'; %>
 <%- include('../partials/head', { ogImage: artist.cover || artist.avatar }) %>
-<%- include('../partials/nav') %>
+<style>
+  .page-musee{margin:0;overflow:hidden;overscroll-behavior:none;background:#1D3557}
+  .mu{position:fixed;inset:0;color:#191310;font-family:'Instrument Sans',sans-serif;user-select:none;-webkit-user-select:none}
+  .mu canvas{display:block;width:100%;height:100%;touch-action:none}
+  .mu button,.mu .b{min-width:46px;height:46px;padding:0 16px;border:0;border-radius:99px;background:#F2E9DA;color:#191310;font:600 15px 'Instrument Sans',sans-serif;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 14px #0004}
+  .mu [hidden]{display:none!important}
+  .top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:10px;align-items:center}
+  .top h1{flex:1;margin:0;font:600 19px Fraunces,serif;color:#F2E9DA;text-shadow:0 1px 8px #000c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hint{position:absolute;top:calc(68px + env(safe-area-inset-top));left:24px;right:24px;margin:0;text-align:center;font-size:14px;color:#F2E9DA;text-shadow:0 1px 6px #000;pointer-events:none;animation:out 1s 6s forwards}
+  @keyframes out{to{opacity:0}}
+  #joy{position:absolute;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:108px;height:108px;border-radius:50%;background:#1913104d;border:1.5px solid #F2E9DAaa;touch-action:none}
+  #stick{position:absolute;left:30px;top:30px;width:45px;height:45px;border-radius:50%;background:#F2E9DA}
+  .mu #tour{position:absolute;right:16px;bottom:calc(50px + env(safe-area-inset-bottom));background:#A94227;color:#fff}
+  #sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;padding:16px 18px calc(16px + env(safe-area-inset-bottom));background:#F2E9DA;border-radius:22px 22px 0 0;transform:translateY(105%);visibility:hidden;transition:transform .35s ease,visibility .35s}
+  #sheet h2{margin:0 52px 4px 0;font:600 21px/1.25 Fraunces,serif}
+  #desc{margin:0 0 12px;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #sheet nav{display:flex;align-items:center;gap:8px}
+  #sheet nav button{box-shadow:none;background:#19131012;font-size:22px}
+  #count{min-width:52px;text-align:center;font-size:13px}
+  .mu .go{margin-left:auto;background:#A94227;color:#fff}
+  .mu #close{position:absolute;top:8px;right:10px;box-shadow:none;background:none}
+  .mu.focus #sheet{transform:none;visibility:visible}
+  .mu.focus :is(#joy,#tour,#hint){display:none}
+  @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
 
-<div class="musee-app relative overflow-hidden" id="musee-wrap">
-  <!-- Conteneur canvas 3D -->
-  <div class="fixed inset-0 z-0" id="musee-canvas-wrap">
-    <canvas
-      id="musee"
-      data-api="/api/artistes/<%= artist.id %>/musee"
-      data-artist-id="<%= artist.id %>"
-      class="block w-full h-full bg-[#F2E9DA]"
-      aria-label="Musée virtuel 3D de <%= artist.name %>"
-      role="application"
-      aria-roledescription="musée virtuel"
-      aria-controls="musee-panel"
-    ></canvas>
+<main class="mu" id="main" data-name="<%= artist.name %>"
+  data-empty="<%= mg ? 'Mbola tsy misy sanganasa' : 'Aucune œuvre exposée pour le moment' %>"
+  data-error="<%= mg ? 'Tsy nety ny fampidirana, andramo indray' : 'Le musée n’a pas chargé, réessaie' %>"
+  data-nogl="<%= mg ? 'Tsy mandeha ny 3D amin’ity finday ity' : 'La 3D n’est pas disponible sur ce téléphone' %>">
+  <canvas id="musee" data-api="/api/artistes/<%= artist.id %>/musee" aria-label="Musée virtuel de <%= artist.name %>"></canvas>
+  <div class="top">
+    <a class="b" href="/artistes/<%= artist.id %>" aria-label="<%= t('musee.exit') %>">←</a>
+    <h1><%= artist.name %></h1>
+    <button id="full" aria-label="<%= t('musee.fullscreen') %>">⛶</button>
   </div>
-
-  <!-- Overlay UI : en-tête -->
-  <header class="fixed top-4 left-4 z-50 flex flex-col gap-1">
-    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-bone/90 backdrop-blur-md border border-line rounded-full shadow-frame text-ink">
-      <%- icon('grid', 'w-4 h-4') %>
-      <span class="font-display font-bold text-sm tracking-wide uppercase"><%= artist.name %></span>
-    </div>
-    <% if (bio) { %>
-      <p class="hidden sm:block text-sm text-ink-soft max-w-xs"><%= bio %></p>
-    <% } else { %>
-      <p class="hidden sm:block text-sm text-ink-soft max-w-xs"><%= t('artist.noWorks') %></p>
-    <% } %>
-    <div id="musee-counter" class="text-[10px] text-ink-soft/50 uppercase tracking-widest px-2 py-0.5 rounded bg-bone/60 border border-line/50">
-      <%= workCount %> œuvre<%= workCount > 1 ? 's' : '' %>
-    </div>
-  </header>
-
-  <!-- Overlay UI : contrôles en bas -->
-  <footer class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
-    <div class="flex items-center gap-3 px-4 py-2 bg-bone/90 backdrop-blur border border-line rounded-full shadow-frame">
-      <button id="btn-musee-walk" class="btn btn--sm flex items-center gap-2" title="<%= t('musee.walk') %>">
-        <span class="sr-only"><%= t('musee.walk') %></span>
-        <span id="musee-walk-label"><%= t('musee.walk') %></span>
-        <%- icon('user', 'w-4 h-4') %>
-      </button>
-      <button id="btn-musee-fullscreen" class="btn btn--sm" title="<%= t('musee.fullscreen') %>">
-        <span class="sr-only"><%= t('musee.fullscreen') %></span>
-        <%- icon('external', 'w-4 h-4') %>
-      </button>
-      <button id="btn-musee-exit" class="btn btn--sm bg-terracotta text-white" title="<%= t('musee.exit') %>">
-        <span class="sr-only"><%= t('musee.exit') %></span>
-        <%- icon('logout', 'w-4 h-4') %>
-      </button>
-    </div>
-    <p class="text-[10px] text-ink-soft/60 uppercase tracking-widest"><%= t('musee.controls') %></p>
-  </footer>
-
-  <!-- Panneau info d’une œuvre -->
-  <div id="musee-panel" class="fixed top-1/2 right-6 -translate-y-1/2 z-50 w-[320px] hidden bg-bone border border-line shadow-frame p-5 rounded-lg" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="musee-panel-title">
-    <button id="musee-panel-close" class="absolute top-2 right-2 text-ink/50 hover:text-ink" aria-label="<%= t('musee.close') %>">
-      <%- icon('x', 'w-4 h-4') %>
-    </button>
-    <img id="musee-panel-thumb" class="w-full h-24 object-cover rounded-md border border-line/50 mb-3 bg-bone/50" alt="" loading="lazy" style="display:none;">
-    <h3 id="musee-panel-title" class="font-display font-bold text-ink text-lg mb-1"></h3>
-    <p id="musee-panel-desc" class="text-sm text-ink-soft mb-4 line-clamp-2"></p>
-    <div class="flex gap-2">
-      <button id="musee-panel-back" class="flex-1 btn btn--sm" type="button"><%- icon('arrowLeft') %> <span><%= t('musee.close') %></span></button>
-      <a id="musee-panel-link" class="flex-1 btn btn--sm btn--primary" target="_blank" rel="noopener noreferrer" style="display:none;"><%= t('musee.viewWork') %> <%- icon('arrowRight', 'w-4 h-4') %></a>
-    </div>
-  </div>
-
-  <!-- Bulle de chargement -->
-  <div id="musee-loading" class="fixed inset-0 z-[60] bg-bone/95 backdrop-blur-sm flex flex-col items-center justify-center hidden">
-    <div class="w-12 h-12 border-4 border-terracotta border-t-transparent rounded-full animate-spin"></div>
-    <p class="mt-4 text-sm text-ink-soft"><%= t('musee.loading') %></p>
-  </div>
-</div>
+  <p id="hint" role="status"><%= mg ? 'Tsindrio ny gorodona handehanana, na ny sary hijerena azy' : 'Touche le sol pour marcher, un tableau pour l’admirer' %></p>
+  <div id="joy"><div id="stick"></div></div>
+  <button id="tour"><%= mg ? 'Tsidiho ny sanganasa' : 'Visite guidée' %></button>
+  <section id="sheet">
+    <button id="close" aria-label="<%= t('musee.close') %>">✕</button>
+    <h2 id="s-title"></h2>
+    <p id="desc"></p>
+    <nav>
+      <button id="prev" aria-label="←">‹</button><span id="count"></span><button id="next" aria-label="→">›</button>
+      <a class="b go" id="link"><%= t('musee.viewWork') %></a>
+    </nav>
+  </section>
+</main>
 
 <script src="/js/vendor/three.min.js" defer></script>
 <script src="/js/musee.js" defer></script>
-
-<%- include('../partials/footer') %>
+</body>
+</html>
