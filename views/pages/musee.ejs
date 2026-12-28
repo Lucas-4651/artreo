@@ -10,9 +10,7 @@
   .top h1{flex:1;margin:0;font:600 19px Fraunces,serif;color:#F2E9DA;text-shadow:0 1px 8px #000c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #hint{position:absolute;top:calc(68px + env(safe-area-inset-top));left:24px;right:24px;margin:0;text-align:center;font-size:14px;color:#F2E9DA;text-shadow:0 1px 6px #000;pointer-events:none;animation:out 1s 6s forwards}
   @keyframes out{to{opacity:0}}
-  #joy{position:absolute;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:108px;height:108px;border-radius:50%;background:#1913104d;border:1.5px solid #F2E9DAaa;touch-action:none}
-  #stick{position:absolute;left:30px;top:30px;width:45px;height:45px;border-radius:50%;background:#F2E9DA}
-  .mu #tour{position:absolute;right:16px;bottom:calc(50px + env(safe-area-inset-bottom));background:#A94227;color:#fff}
+  .mu #tour{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:#A94227;color:#fff}
   #sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;padding:16px 18px calc(16px + env(safe-area-inset-bottom));background:#F2E9DA;border-radius:22px 22px 0 0;transform:translateY(105%);visibility:hidden;transition:transform .35s ease,visibility .35s}
   #sheet h2{margin:0 52px 4px 0;font:600 21px/1.25 Fraunces,serif}
   #desc{margin:0 0 12px;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -22,7 +20,7 @@
   .mu .go{margin-left:auto;background:#A94227;color:#fff}
   .mu #close{position:absolute;top:8px;right:10px;box-shadow:none;background:none}
   .mu.focus #sheet{transform:none;visibility:visible}
-  .mu.focus :is(#joy,#tour,#hint){display:none}
+  .mu.focus :is(#tour,#hint){display:none}
   @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
 </style>
 
@@ -37,7 +35,6 @@
     <button id="full" aria-label="<%= t('musee.fullscreen') %>">⛶</button>
   </div>
   <p id="hint" role="status"><%= mg ? 'Tsindrio ny gorodona handehanana, na ny sary hijerena azy' : 'Touche le sol pour marcher, un tableau pour l’admirer' %></p>
-  <div id="joy"><div id="stick"></div></div>
   <button id="tour"><%= mg ? 'Tsidiho ny sanganasa' : 'Visite guidée' %></button>
   <section id="sheet">
     <button id="close" aria-label="<%= t('musee.close') %>">✕</button>

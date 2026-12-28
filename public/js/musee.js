@@ -209,19 +209,6 @@
     });
     cv.addEventListener('pointercancel', () => { down = null; });
 
-    let jx = 0, jy = 0;
-    const joy = $('joy'), stick = $('stick');
-    const drag = (e) => {
-      const r = joy.getBoundingClientRect();
-      const x = (e.clientX - r.left - r.width / 2) / 40, y = (e.clientY - r.top - r.height / 2) / 40;
-      const m = Math.max(1, Math.hypot(x, y));
-      jx = x / m; jy = y / m;
-      stick.style.transform = `translate(${jx * 30}px,${jy * 30}px)`;
-    };
-    joy.onpointerdown = (e) => { joy.setPointerCapture(e.pointerId); drag(e); };
-    joy.onpointermove = (e) => { if (joy.hasPointerCapture(e.pointerId)) drag(e); };
-    joy.onlostpointercapture = () => { jx = jy = 0; stick.style.transform = ''; };
-
     const keys = new Set();
     addEventListener('keydown', (e) => { if (e.code === 'Escape') close(); keys.add(e.code); });
     addEventListener('keyup', (e) => keys.delete(e.code));
@@ -259,8 +246,8 @@
       }
 
       const p = av.position, s = Math.sin(yaw), c = Math.cos(yaw);
-      const ix = jx + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
-      const iy = jy + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp');
+      const ix = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
+      const iy = key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp');
       let wx = c * ix + s * iy, wz = c * iy - s * ix;
       if (Math.hypot(ix, iy) > 0.15) {
         goal = null;
