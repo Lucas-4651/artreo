@@ -366,14 +366,16 @@
   const showInstallBanner = () => {
     const banner = getInstallBanner();
     if (!banner) { console.log('[install] banner introuvable'); return; }
-    if (dismissed) { console.log('[install] déjà dismissé'); return; }
+    if (dismissed && !forceInstall) { console.log('[install] déjà dismissé'); return; }
     console.log('[install] affichage du banner');
+    clearTimeout(hideTimer);
     banner.removeAttribute('hidden');
     banner.classList.remove('is-closed');
     banner.classList.add('is-visible');
   };
 
-  const HIDE_DELAY = 600; // ms, légèrement au-delà de la transition CSS (0.55s)
+  const HIDE_DELAY = 480; // ms, légèrement au-delà de la transition CSS (0.45s)
+  let hideTimer = null;
 
   const hideInstallBanner = () => {
     const banner = getInstallBanner();
@@ -382,7 +384,8 @@
     banner.classList.remove('is-visible');
     banner.style.pointerEvents = 'none'; // ne plus bloquer le menu pendant la glissade
     // retirer le banner du flux après l'animation de sortie, pour libérer le menu mobile en bas
-    setTimeout(() => {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
       banner.classList.add('is-closed'); // display: none via CSS, plus fiable que l'attribut hidden
       banner.setAttribute('hidden', '');
       banner.style.pointerEvents = '';

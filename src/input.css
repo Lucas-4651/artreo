@@ -1641,17 +1641,27 @@
   color: var(--bone);
   border-radius: 3px;
   box-shadow: 0 22px 44px -24px rgba(25, 19, 16, 0.9);
-  transform: translateY(140%);
-  transition: transform 0.55s var(--ease-out);
+  /* Hors écran sous la barre de navigation : jamais superposé aux boutons du menu. */
+  transform: translateY(calc(100% + var(--nav-h) + env(safe-area-inset-bottom) + 1rem));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.45s var(--ease-out), opacity 0.3s ease, visibility 0s linear 0.45s;
+}
+
+/* L'attribut hidden doit toujours gagner contre display:flex. */
+.install-banner[hidden],
+.install-banner.is-closed {
+  display: none !important;
+  pointer-events: none !important;
 }
 
 .install-banner.is-visible {
   transform: none;
-}
-
-.install-banner.is-closed {
-  display: none !important;
-  pointer-events: none !important;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.45s var(--ease-out), opacity 0.3s ease, visibility 0s;
 }
 
 @media (min-width: 900px) {
@@ -1872,6 +1882,7 @@
 /* Masquer nav/footer quand le musée est actif (si besoin via JS) */
 body.musee-active .topbar,
 body.musee-active .bottom-nav,
+body.musee-active .install-banner,
 body.musee-active footer {
   display: none !important;
 }
