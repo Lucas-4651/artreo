@@ -17,6 +17,7 @@
     "db:migrate:sqlite": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/migrate-sqlite-to-pg.mjs",
     "uploads:to-s3": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/migrate-uploads-to-s3.mjs",
     "backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env scripts/backup.mjs",
+    "test:prod": "node --no-warnings scripts/e2e-prod.mjs",
     "icons": "node scripts/make-icons.mjs",
     "fonts": "node scripts/fetch-fonts.mjs",
     "art": "node scripts/make-artworks.mjs",
