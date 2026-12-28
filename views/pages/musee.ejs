@@ -13,6 +13,7 @@
   .mu #tour{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:#A94227;color:#fff}
   #sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:auto;padding:16px 18px calc(16px + env(safe-area-inset-bottom));background:#F2E9DA;border-radius:22px 22px 0 0;transform:translateY(105%);visibility:hidden;transition:transform .35s ease,visibility .35s}
   #sheet h2{margin:0 52px 4px 0;font:600 21px/1.25 Fraunces,serif}
+  #tour-tag{display:inline-block;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#A94227}
   #desc{margin:0 0 12px;font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #sheet nav{display:flex;align-items:center;gap:8px}
   #sheet nav button{box-shadow:none;background:#19131012;font-size:22px}
@@ -21,7 +22,12 @@
   .mu #close{position:absolute;top:8px;right:10px;box-shadow:none;background:none}
   .mu.focus #sheet{transform:none;visibility:visible}
   .mu.focus :is(#tour,#hint){display:none}
-  @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
+  #loader{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:radial-gradient(circle at 50% 42%,#28466d,#1D3557 65%);transition:opacity .35s ease}
+  #loader.is-done{opacity:0;pointer-events:none}
+  #load-text{margin:0;color:#F2E9DA;font:500 15px 'Instrument Sans',sans-serif;letter-spacing:.02em;text-align:center}
+  #load-bar{width:min(280px,70vw);height:4px;border-radius:99px;background:#F2E9DA33;overflow:hidden}
+  #load-fill{display:block;height:100%;width:0;border-radius:99px;background:#CF9236;transition:width .2s ease}
+  @media (prefers-reduced-motion:reduce){#sheet,#loader,#load-fill{transition:none}}
 </style>
 
 <main class="mu" id="main" data-name="<%= artist.name %>"
@@ -38,6 +44,7 @@
   <button id="tour"><%= mg ? 'Tsidiho ny sanganasa' : 'Visite guidée' %></button>
   <section id="sheet">
     <button id="close" aria-label="<%= t('musee.close') %>">✕</button>
+    <span id="tour-tag" hidden><%= mg ? 'Tsidiho ny sanganasa' : 'Visite guidée' %></span>
     <h2 id="s-title"></h2>
     <p id="desc"></p>
     <nav>
@@ -45,6 +52,10 @@
       <a class="b go" id="link"><%= t('musee.viewWork') %></a>
     </nav>
   </section>
+  <div id="loader" role="status" aria-live="polite" data-label="<%= mg ? 'Sanganasa' : 'Œuvres' %>">
+    <p id="load-text"><%= mg ? 'Mampiditra ny tranombakoka…' : 'Chargement du musée…' %></p>
+    <div id="load-bar"><i id="load-fill"></i></div>
+  </div>
 </main>
 
 <script src="/js/vendor/three.min.js" defer></script>

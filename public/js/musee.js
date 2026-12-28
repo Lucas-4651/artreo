@@ -4,11 +4,18 @@
   const T = window.THREE;
   const $ = (id) => document.getElementById(id);
   const root = $('main'), cv = $('musee'), sheet = $('sheet'), hint = $('hint');
+  const loader = $('loader'), loadFill = $('load-fill'), loadText = $('load-text');
   const say = (msg) => { hint.textContent = msg; hint.style.animation = 'none'; };
+  const hideLoader = (instant) => {
+    if (!loader) return;
+    if (instant) { loader.hidden = true; return; }
+    loader.classList.add('is-done');
+    setTimeout(() => { loader.hidden = true; }, 400);
+  };
 
   let renderer;
   try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true }); }
-  catch { return say(root.dataset.nogl); }
+  catch { hideLoader(true); return say(root.dataset.nogl); }
 
   const full = $('full');
   if (!document.fullscreenEnabled) full.hidden = true;
@@ -17,10 +24,11 @@
   fetch(cv.dataset.api, { headers: { Accept: 'application/json' } })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((json) => start((json.works || []).slice(0, 32)))
-    .catch((e) => { console.error('[musee]', e); say(root.dataset.error); });
+    .catch((e) => { console.error('[musee]', e); hideLoader(true); say(root.dataset.error); });
 
   function start(list) {
     /* ---------- Outils : tout est « peint » d'avance, aucune ombre à calculer ---------- */
+    const mg = document.documentElement.lang === 'mg';
     const scene = new T.Scene();
     scene.background = new T.Color('#1D3557');
     scene.fog = new T.Fog('#1D3557', 12, 34);
@@ -69,6 +77,31 @@
     add(plane(P, 0.22), lamba, -L / 2 + 0.01, 3.4, 0).rotation.y = Math.PI / 2;
     add(plane(P, 0.22), lamba, L / 2 - 0.01, 3.4, 0).rotation.y = -Math.PI / 2;
 
+    // Plinthes basses et moulures de plafond
+    const trim = basic({ color: '#4a2e1c' });
+    const crown = basic({ color: '#d8c9b2' });
+    const trimH = 0.22, trimD = 0.06;
+    add(new T.BoxGeometry(trimD, trimH, P), trim, -L / 2 + trimD / 2, trimH / 2, 0);
+    add(new T.BoxGeometry(trimD, trimH, P), trim, L / 2 - trimD / 2, trimH / 2, 0);
+    add(new T.BoxGeometry(L, trimH, trimD), trim, 0, trimH / 2, P / 2 - trimD / 2);
+    add(new T.BoxGeometry(L, trimH, trimD), trim, 0, trimH / 2, -P / 2 + trimD / 2);
+    add(new T.BoxGeometry(trimD, 0.12, P), crown, -L / 2 + trimD / 2, H - 0.06, 0);
+    add(new T.BoxGeometry(trimD, 0.12, P), crown, L / 2 - trimD / 2, H - 0.06, 0);
+    add(new T.BoxGeometry(L - trimD * 2, 0.12, trimD), crown, 0, H - 0.06, P / 2 - trimD / 2);
+    add(new T.BoxGeometry(L - trimD * 2, 0.12, trimD), crown, 0, H - 0.06, -P / 2 + trimD / 2);
+
+    // Plafonniers et halos chauds
+    const lampBase = basic({ color: '#2b2119' });
+    const bulb = basic({ color: '#fff1c9' });
+    const glowBeam = halo('rgba(255,238,190,.42)', 'rgba(255,238,190,0)');
+    for (let z = P / 2 - 2.4; z > -P / 2 + 2; z -= 4) {
+      for (const x of [-1.7, 1.7]) {
+        add(new T.CylinderGeometry(0.17, 0.17, 0.06, 16), lampBase, x, H - 0.03, z);
+        add(new T.CircleGeometry(0.115, 16), bulb, x, H - 0.062, z).rotation.x = Math.PI / 2;
+        add(plane(1.8, 1.8), basic({ map: glowBeam, transparent: true, depthWrite: false }), x, H - 0.08, z).rotation.x = Math.PI / 2;
+      }
+    }
+
     const wood = tex(256, 256, (g) => {
       for (let i = 0; i < 8; i++) {
         g.fillStyle = `hsl(28,42%,${26 + ((i * 7) % 11)}%)`; g.fillRect(i * 32, 0, 32, 256);
@@ -91,6 +124,38 @@
     });
 
     /* ---------- Les œuvres ---------- */
+    const labelDraws = [];
+    const artistName = root.dataset.name || '';
+    const drawFitted = (g, text, x, y, maxW, weight, family, start, min) => {
+      let size = start;
+      do {
+        g.font = `${weight} ${size}px ${family}`;
+        if (g.measureText(text).width <= maxW) break;
+        size -= 2;
+      } while (size > min);
+      g.fillText(text, x, y);
+    };
+    const makeLabel = (title, sub) => {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 160;
+      const g = c.getContext('2d');
+      const draw = () => {
+        g.fillStyle = '#F2E9DA'; g.fillRect(0, 0, 512, 160);
+        g.strokeStyle = '#3a2416'; g.lineWidth = 4; g.strokeRect(2, 2, 508, 156);
+        g.fillStyle = '#A94227'; g.fillRect(18, 24, 6, 112);
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillStyle = '#191310';
+        drawFitted(g, title, 42, 58, 440, 600, 'Fraunces, Georgia, serif', 42, 22);
+        g.fillStyle = '#6b5748';
+        drawFitted(g, sub.toUpperCase(), 42, 112, 440, 600, "'Instrument Sans', sans-serif", 21, 13);
+      };
+      draw();
+      const t = new T.CanvasTexture(c);
+      t.colorSpace = T.SRGBColorSpace;
+      labelDraws.push(() => { draw(); t.needsUpdate = true; });
+      return t;
+    };
+
     const glow = halo('rgba(255,246,220,.9)', 'rgba(255,246,220,0)'); // faux spot, gratuit pour le GPU
     const arts = list.map((w, i) => {
       const n = i % 2 ? -1 : 1; // direction vers la salle : mur gauche +1, droit -1
@@ -102,6 +167,10 @@
       const frame = add(new T.BoxGeometry(1, 1, 0.08), basic({ color: '#3a2416' }), 0, 0, 0, g);
       const mat = add(plane(1, 1), basic({ color: '#f8f3e8' }), 0, 0, 0.043, g);
       const art = add(plane(1, 1), basic({ color: '#d5c7ab' }), 0, 0, 0.047, g);
+      const lamp = add(new T.BoxGeometry(1, 0.07, 0.16), basic({ color: '#a97a3a' }), 0, 0, 0.12, g);
+      const lampGlow = add(new T.BoxGeometry(1, 0.025, 0.07), basic({ color: '#fff3d1' }), 0, 0, 0.18, g);
+      const title = (mg && w.title_mg) || w.title || '';
+      const label = add(plane(1.15, 0.36), basic({ map: makeLabel(title, artistName) }), 0, 0, 0.02, g);
       art.userData.i = i;
       const item = { w, g, n, art };
       item.size = (r) => {
@@ -109,17 +178,35 @@
         item.width = aw + 0.24; item.height = ah + 0.24;
         art.scale.set(aw, ah, 1); mat.scale.set(aw + 0.14, ah + 0.14, 1);
         frame.scale.set(aw + 0.24, ah + 0.24, 1); light.scale.set(aw + 1.6, ah + 2, 1);
+        label.position.y = -item.height / 2 - 0.28;
+        lamp.scale.x = lampGlow.scale.x = Math.max(0.55, aw + 0.5);
+        const lampY = item.height / 2 + 0.22;
+        lamp.position.y = lampY;
+        lampGlow.position.y = lampY - 0.048;
       };
       item.size(0.8);
       return item;
     });
 
+    document.fonts.load('600 42px Fraunces').finally(() => labelDraws.forEach((redraw) => redraw()));
+
     // Images réduites à 768 px, 3 à la fois : pas de saccade, mémoire épargnée
-    let queued = 0;
+    let queued = 0, loaded = 0;
+    const totalArts = arts.length;
+    const updateProgress = () => {
+      const pct = totalArts ? Math.round((loaded / totalArts) * 100) : 100;
+      if (loadFill) loadFill.style.width = pct + '%';
+      if (loadText) loadText.textContent = `${(loader && loader.dataset.label) || ''} ${loaded} / ${totalArts}`.trim();
+    };
+    const oneLoaded = () => {
+      loaded++;
+      updateProgress();
+      if (loaded >= totalArts) hideLoader();
+    };
     const loadNext = () => {
       const a = arts[queued++];
       if (!a) return;
-      if (!a.w.cover) return loadNext();
+      if (!a.w.cover) { oneLoaded(); return loadNext(); }
       const img = new Image();
       img.onload = () => {
         const r = (img.naturalWidth || 4) / (img.naturalHeight || 5);
@@ -128,12 +215,14 @@
         a.art.material.color.set('#fff');
         a.art.material.needsUpdate = true;
         a.size(r);
+        oneLoaded();
         loadNext();
       };
-      img.onerror = loadNext;
+      img.onerror = () => { oneLoaded(); loadNext(); };
       img.src = a.w.cover;
     };
-    for (let i = 0; i < 3; i++) loadNext();
+    if (totalArts === 0) { updateProgress(); hideLoader(); }
+    else { updateProgress(); for (let i = 0; i < 3; i++) loadNext(); }
 
     /* ---------- Avatar style jeu vidéo ---------- */
     const skin = '#8d5a3a', hairC = '#1a1310', jacket = '#A94227', shirt = '#F2E9DA';
@@ -207,12 +296,12 @@
     const arms = [makeArm(-1), makeArm(1)];
 
     /* ---------- Visite et fiche ---------- */
-    let yaw = 0, focus = null, last = 0, goal = null, sheetH = 0, shift = 0, W = 1, Hpx = 1;
-    let stride = 0, strideBlend = 0, time = 0;
+    let yaw = 0, focus = null, goal = null, sheetH = 0, shift = 0, W = 1, Hpx = 1;
+    let stride = 0, strideBlend = 0, time = 0, touring = false;
     const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-    const mg = document.documentElement.lang === 'mg';
+    const tourTag = $('tour-tag');
     function look(i) {
-      focus = last = (i + N) % N;
+      focus = (i + N) % N;
       const { w, g, n } = arts[focus];
       $('s-title').textContent = (mg && w.title_mg) || w.title;
       $('desc').textContent = w.description || '';
@@ -222,10 +311,14 @@
       yaw = (n * Math.PI) / 2;
       root.classList.add('focus');
       av.visible = false;
+      tourTag.hidden = !touring;
       sheetH = sheet.offsetHeight;
     }
-    function close() { focus = null; root.classList.remove('focus'); av.visible = true; }
-    $('tour').onclick = () => look(last);
+    function close() {
+      focus = null; touring = false; tourTag.hidden = true;
+      root.classList.remove('focus'); av.visible = true;
+    }
+    $('tour').onclick = () => { touring = true; look(0); };
     $('prev').onclick = () => look(focus - 1);
     $('next').onclick = () => look(focus + 1);
     $('close').onclick = close;
