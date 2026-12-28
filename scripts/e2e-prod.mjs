@@ -218,7 +218,7 @@ try {
   console.log('État initial:', JSON.stringify(baseline));
 
   const seededWork = await dbRow(
-    "SELECT id, slug, title, views FROM artworks WHERE status = 'published' ORDER BY id LIMIT 1",
+    "SELECT id, slug, title, views, price FROM artworks WHERE status = 'published' ORDER BY id LIMIT 1",
   );
   const seededArtist = await dbRow(
     "SELECT id, name FROM users WHERE role = 'artist' AND status = 'active' ORDER BY id LIMIT 1",
@@ -280,6 +280,29 @@ try {
       if (needle) check(r.text.includes(needle), `${p} ne contient pas "${needle}"`);
     }
     return `${paths.length} pages 200`;
+  });
+
+  await step('Aucun prix public et appels à contacter l’artiste', async () => {
+    const worksPage = await request(anon, 'GET', '/oeuvres');
+    check(worksPage.status === 200, `/oeuvres -> ${worksPage.status}`);
+    check(worksPage.text.includes('Un coup de cœur ? Écrire à l’artiste'), 'appel au contact absent des cartes');
+    check(!worksPage.text.includes('Prix croissant') && !worksPage.text.includes('Prix décroissant'), 'tri par prix encore proposé');
+    const formatted =
+      seededWork.price === null
+        ? null
+        : `${new Intl.NumberFormat('fr-FR').format(Number(seededWork.price)).replace(/\u202f|\u00a0/g, ' ')} Ar`;
+    if (formatted) check(!worksPage.text.includes(formatted), `prix affiché sur /oeuvres (${formatted})`);
+    const workPage = await request(anon, 'GET', `/oeuvres/${seededWork.slug}`);
+    check(workPage.status === 200, `page œuvre -> ${workPage.status}`);
+    check(workPage.text.includes('Cette œuvre vous parle ?'), 'appel au contact absent de la page œuvre');
+    check(!/<dt>Prix<\/dt>/.test(workPage.text) && !workPage.text.includes('Prix sur demande'), 'libellé de prix encore affiché');
+    if (formatted) check(!workPage.text.includes(formatted), `prix affiché sur la page œuvre (${formatted})`);
+    const search = await request(anon, 'GET', '/api/recherche?q=lamba');
+    const sj = JSON.parse(search.text);
+    check(sj.works.length > 0 && sj.works.every((w) => !Object.prototype.hasOwnProperty.call(w, 'price')), 'prix exposé dans l’API recherche');
+    const tri = await request(anon, 'GET', '/oeuvres?tri=priceAsc');
+    check(tri.status === 200, `tri prix hérité -> ${tri.status}`);
+    return 'prix masqués sur cartes, page œuvre et API ; appels au contact visibles';
   });
 
   await step('API musée et recherche', async () => {
@@ -675,9 +698,13 @@ try {
     const pub = await request(anon, 'GET', `/oeuvres/${work.slug}`);
     check(pub.status === 200 && pub.text.includes(ARTIST_TITLE), `page œuvre -> ${pub.status}`);
     check(pub.text.includes(work.cover), 'cover absente de la page œuvre');
+    check(!pub.text.includes('23 456 Ar') && !/<dt>Prix<\/dt>/.test(pub.text), 'prix affiché sur la page œuvre');
+    check(pub.text.includes('Cette œuvre vous parle ?'), 'appel au contact absent de la page œuvre');
     const search = await request(anon, 'GET', `/api/recherche?q=${encodeURIComponent(ARTIST_TITLE)}`);
     const sj = JSON.parse(search.text);
-    check(sj.ok && sj.works.some((w) => w.id === work.id), 'œuvre absente de la recherche');
+    const found = sj.works.find((w) => w.id === work.id);
+    check(sj.ok && found, 'œuvre absente de la recherche');
+    check(!Object.prototype.hasOwnProperty.call(found, 'price'), 'prix exposé dans la recherche');
     const artistPage = await request(anon, 'GET', `/artistes/${state.artistId}`);
     check(artistPage.status === 200 && artistPage.text.includes(ARTIST_TITLE), 'œuvre absente page artiste');
     const museum = await request(anon, 'GET', `/api/artistes/${state.artistId}/musee`);

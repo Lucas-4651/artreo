@@ -58,8 +58,6 @@ const listArtworks = async ({ term, category, artist, sort = 'recent', page = 1,
   const orders = {
     recent: 'a.featured DESC, a.created_at DESC',
     popular: 'a.views DESC, fav_count DESC, a.created_at DESC',
-    priceAsc: 'a.price IS NULL, a.price ASC, a.created_at DESC',
-    priceDesc: 'a.price IS NULL, a.price DESC, a.created_at DESC',
   };
   const order = orders[sort] || orders.recent;
   const pages = Math.max(1, Math.ceil(total / perPage));

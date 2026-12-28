@@ -43,7 +43,7 @@ router.get('/', async (req, res) => {
 
 router.get('/oeuvres', async (req, res) => {
   const { q: term = '', categorie = '', tri = 'recent', page = 1 } = req.query;
-  const sort = ['recent', 'popular', 'priceAsc', 'priceDesc'].includes(tri) ? tri : 'recent';
+  const sort = ['recent', 'popular'].includes(tri) ? tri : 'recent';
   const [result, categories] = await Promise.all([
     data.listArtworks({
       term: String(term).slice(0, 80),

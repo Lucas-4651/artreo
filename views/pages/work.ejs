@@ -82,7 +82,6 @@
           <% if (catName) { %>
             <div class="spec-row"><dt><%= t('work.category') %></dt><dd><%= catName %></dd></div>
           <% } %>
-          <div class="spec-row"><dt><%= t('work.price') %></dt><dd class="font-semibold"><%= money(artwork.price) || t('works.priceOnRequest') %></dd></div>
           <div class="spec-row"><dt><%= t('work.views') %></dt><dd class="num"><%= artwork.views %></dd></div>
         </dl>
 
@@ -94,8 +93,10 @@
         <% } %>
 
         <% if (!isOwn) { %>
-          <div class="mt-8 border border-ink/15 bg-bone p-4 sm:p-5" id="contact">
-            <h2 class="font-display text-xl"><%= t('work.contact') %></h2>
+          <div class="mt-8 border border-terracotta/40 bg-bone p-4 sm:p-5" id="contact">
+            <p class="eyebrow text-terracotta"><%= t('work.contactCtaTitle') %></p>
+            <h2 class="mt-1.5 font-display text-2xl"><%= t('work.contact') %></h2>
+            <p class="mt-2 text-sm text-ink-soft"><%= t('work.contactCtaBody') %></p>
             <% if (user) { %>
               <form class="mt-4 grid gap-3" method="post" action="/messages">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -113,10 +114,11 @@
                 <button class="btn btn--primary" type="submit"><%- icon('mail') %> <%= t('msg.send') %></button>
               </form>
             <% } else { %>
-              <p class="mt-2 text-sm text-ink-soft">
+              <p class="mt-4 text-sm text-ink-soft">
                 <a class="underline decoration-terracotta underline-offset-2" href="/connexion?next=<%= encodeURIComponent(currentUrl) %>"><%= t('nav.login') %></a>
-                <%= t('work.loginToComment') %>
+                <%= t('work.loginToContact') %>
               </p>
+              <a class="btn btn--primary mt-4" href="/rejoindre"><%= t('nav.register') %></a>
             <% } %>
           </div>
         <% } %>

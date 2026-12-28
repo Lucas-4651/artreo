@@ -32,7 +32,6 @@ router.get('/api/recherche', rateLimit({ name: 'search', windowMs: 60_000, max: 
     title: w.title,
     artist: w.artist_name,
     cover: w.cover,
-    price: w.price,
     url: `/oeuvres/${w.slug}`,
   }));
   const artists = (

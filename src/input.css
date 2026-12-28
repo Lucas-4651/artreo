@@ -909,10 +909,26 @@
   color: rgba(74, 61, 52, 0.75);
 }
 
-.work-price {
+.work-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
   font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--terracotta);
+}
+
+.work-cta svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.work-cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @media (hover: hover) {

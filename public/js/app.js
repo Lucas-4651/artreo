@@ -209,11 +209,6 @@
     if (event.key === 'Escape' && sheet?.dataset.open === 'true') closeSearch();
   });
 
-  const formatPrice = (value) => {
-    if (value === null || value === undefined || value === '') return '';
-    return `${new Intl.NumberFormat('fr-FR').format(Number(value)).replace(/\u202f|\u00a0/g, ' ')} Ar`;
-  };
-
   const resultRow = ({ href, image, title, subtitle, meta }) => {
     const link = document.createElement('a');
     link.className = 'list-row';
@@ -240,10 +235,10 @@
     link.append(img, text);
 
     if (meta) {
-      const price = document.createElement('span');
-      price.className = 'num text-xs text-ink-soft';
-      price.textContent = meta;
-      link.append(price);
+      const hint = document.createElement('span');
+      hint.className = 'text-xs font-semibold text-terracotta';
+      hint.textContent = meta;
+      link.append(hint);
     }
 
     return link;
@@ -278,7 +273,7 @@
             image: work.cover || `/avatar/${work.id}`,
             title: work.title,
             subtitle: work.artist,
-            meta: formatPrice(work.price),
+            meta: labels.contactCta,
           }),
         );
       });
