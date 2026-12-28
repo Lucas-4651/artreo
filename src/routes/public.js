@@ -127,7 +127,7 @@ router.get('/artistes/:id/musee', (req, res, next) => {
     id: w.id,
     title: w.title,
     title_mg: w.title_mg,
-    cover: w.cover || `/avatar/${w.id}`,
+    cover: w.cover || `/avatar/${artist.id}`,
     description: w.description,
     description_mg: w.description_mg,
     slug: w.slug,
@@ -144,7 +144,7 @@ router.get('/artistes/:id/musee', (req, res, next) => {
 
 router.get('/api/artistes/:id/musee', (req, res) => {
   const artist = data.artistById(Number(req.params.id));
-  if (!artist || artist.role !== 'artist') return res.status(404).json({ ok: false, error: 'not_found' });
+  if (!artist || artist.role !== 'artist' || artist.status !== 'active') return res.status(404).json({ ok: false, error: 'not_found' });
 
   const works = data.listArtworks({ artist: artist.id, perPage: 60, sort: 'recent' }).rows;
   const payload = works.map((w) => ({
@@ -152,7 +152,7 @@ router.get('/api/artistes/:id/musee', (req, res) => {
     title: w.title,
     title_mg: w.title_mg,
     slug: w.slug,
-    cover: w.cover || `/avatar/${w.id}`,
+    cover: w.cover || `/avatar/${artist.id}`,
     description: pick(w, 'description', req.lang) || w.description_mg || '',
     description_mg: w.description_mg || '',
   }));

@@ -15,14 +15,6 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 
 app.use(mw.securityHeaders);
-app.use(mw.cookies);
-app.use(mw.language);
-app.use(mw.flash);
-app.use(mw.sessionUser);
-
-app.use(express.urlencoded({ extended: false, limit: '200kb' }));
-app.use(express.json({ limit: '200kb' }));
-
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {
     maxAge: '7d',
@@ -46,6 +38,14 @@ app.use(
     index: false,
   }),
 );
+
+app.use(mw.cookies);
+app.use(mw.language);
+app.use(mw.flash);
+app.use(mw.sessionUser);
+
+app.use(express.urlencoded({ extended: false, limit: '200kb' }));
+app.use(express.json({ limit: '200kb' }));
 
 app.use(mw.ensureCsrf);
 app.use(mw.locals);

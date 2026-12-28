@@ -8,6 +8,7 @@
  *  - Clic sur un tableau : ouvrir la fiche
  *  - Échap : fermer la fiche / déverrouiller la souris
  *  - Bouton « Plein écran »
+ *  - Mobile : moitié gauche = joystick déplacement, moitié droite = regarder
  */
 
 (() => {
@@ -19,14 +20,18 @@
 
   const THREE = window.THREE;
   if (!THREE) {
-    showFatalError('Three.js non chargé (window.THREE indisponible)');
+    err('Three.js non chargé (window.THREE indisponible)');
+    const box = document.createElement('div');
+    box.style.cssText =
+      'position:fixed;inset:0;z-index:9999;background:#A94227;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;';
+    box.innerHTML = '<h2>Erreur : Three.js non chargé</h2><p>Ouvrez la console (F12) pour voir le détail.</p>';
+    document.body.appendChild(box);
     return;
   }
   log('Three.js r' + THREE.REVISION);
 
   /* --------------------------------- Éléments DOM -------------------------------- */
   const canvasEl = document.getElementById('musee');
-  const wrapEl = document.getElementById('musee-wrap');
   const loadingEl = document.getElementById('musee-loading');
   const panelEl = document.getElementById('musee-panel');
   const panelTitle = document.getElementById('musee-panel-title');
@@ -37,7 +42,6 @@
   const btnExit = document.getElementById('btn-musee-exit');
   const btnFull = document.getElementById('btn-musee-fullscreen');
   const counterEl = document.getElementById('musee-counter');
-  const bodyEl = document.body;
 
   if (!canvasEl) {
     err('Canvas #musee introuvable dans le DOM');
@@ -56,7 +60,7 @@
     wallH: 4.2,
     moveSpeed: 0.05,
     rotateSpeed: 0.0018,
-    camHeight: 1.65,
+    camHeight: 2.2,
     camDist: 4.5,
     camPitchMin: -0.55,
     camPitchMax: 1.05,
@@ -71,9 +75,8 @@
   let yaw = 0, pitch = 0;
   let isWalking = true;
   let pointerLocked = false;
-  let pointerActive = false;   // un doigt est posé (mobile)
-  let touchAnchor = { x: 0, y: 0 };
-  let touchYaw = 0, touchPitch = 0;
+  let stickX = 0, stickY = 0;              // joystick tactile (-1 à 1)
+  let moveTouch = null, lookTouch = null;  // un doigt chacun
   let lastTime = 0;
   let animId = null;
 
@@ -86,10 +89,8 @@
 
   /* --------------------------------- Utilitaires -------------------------------- */
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function id() { return 'musee-' + Math.random().toString(36).slice(2, 9); }
 
   function t(key, def) {
-    // Très petit dictionnaire inline pour l'UI du musée (évite une dépendance i18n JS)
     const d = {
       fr: {
         'musee.walk': 'Marcher',
@@ -210,6 +211,10 @@
     textureDone = 0;
     let wi = 0;
 
+    // Nombre de slots dynamique : assez pour toutes les œuvres, mini 4 par mur
+    const slots = Math.max(4, Math.ceil(works.length / 4));
+    const slotW = (CFG.roomHalf * 2) / slots;
+
     wallDefs.forEach((wd) => {
       const wall = new THREE.Mesh(
         new THREE.PlaneGeometry(CFG.roomHalf * 2, CFG.wallH),
@@ -220,8 +225,6 @@
       wall.receiveShadow = true;
       scene.add(wall);
 
-      const slots = 4;
-      const slotW = (CFG.roomHalf * 2) / slots;
       const isSide = wd.x !== 0;
 
       for (let s = 0; s < slots; s++) {
@@ -238,7 +241,7 @@
 
         if (isSide) {
           panel.position.set(
-            wd.x + (wd.x > 0 ? CFG.wallTh / 2 : -CFG.wallTh / 2),
+            wd.x + (wd.x > 0 ? -CFG.wallTh / 2 : CFG.wallTh / 2),
             CFG.wallH / 2 - 0.8,
             localX
           );
@@ -246,30 +249,28 @@
           panel.position.set(
             localX,
             CFG.wallH / 2 - 0.8,
-            wd.z + (wd.z > 0 ? CFG.wallTh / 2 : -CFG.wallTh / 2)
+            wd.z + (wd.z > 0 ? -CFG.wallTh / 2 : CFG.wallTh / 2)
           );
         }
         panel.rotation.y = wd.rotY;
         panel.receiveShadow = true;
         panel.castShadow = true;
 
-        // Texture de couverture
+        // Texture de couverture (proportions préservées)
         if (work.cover) {
           textureTotal++;
           texLoader.load(
             work.cover,
             (tex) => {
               tex.colorSpace = THREE.SRGBColorSpace;
+              const r = tex.image.width / tex.image.height; // garde les proportions
+              panel.scale.set(Math.min(2.2, 1.6 * r) / 2.2, Math.min(1.6, 2.2 / r) / 1.6, 1);
               panel.material.map = tex;
               panel.material.needsUpdate = true;
               textureDone++;
               updateLoading();
             },
-            (xhr) => {
-              if (xhr.lengthComputable) {
-                // progression silencieuse
-              }
-            },
+            undefined,
             () => {
               textureDone++;
               updateLoading();
@@ -330,7 +331,7 @@
 
     scene.add(avatarGroup);
     avatar = avatarGroup;
-    avatar.position.set(0, 0.6, CFG.roomHalf - 2);
+    avatar.position.set(0, 0, CFG.roomHalf - 3);
 
     /* --------------------------------- Caméra ----------------------------------- */
     updateCamera();
@@ -346,9 +347,8 @@
     /* --------------------------------- Événements ------------------------------- */
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('click', onClick);
+    canvasEl.addEventListener('click', onClick);
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onEscKey);
 
@@ -367,11 +367,8 @@
     document.getElementById('musee-panel-back')?.addEventListener('click', closePanel);
 
     if (loadingEl) loadingEl.style.display = 'none';
-    if (works.length === 0 && !loadingEl.innerHTML.includes('Aucune')) {
-      // nothing
-    }
     lastTime = performance.now();
-    animate();
+    animate(lastTime); // évite un dt = NaN
   }
 
   function updateLoading() {
@@ -394,16 +391,15 @@
     const cx = Math.sin(yaw) * CFG.camDist;
     const cz = Math.cos(yaw) * CFG.camDist;
     camera.position.set(
-      avatar.position.x + cx,
+      clamp(avatar.position.x + cx, -CFG.roomHalf + 0.3, CFG.roomHalf - 0.3),
       avatar.position.y + CFG.camHeight + Math.sin(pitch) * 1.2,
-      avatar.position.z + cz
+      clamp(avatar.position.z + cz, -CFG.roomHalf + 0.3, CFG.roomHalf - 0.3)
     );
     camera.lookAt(
       avatar.position.x,
       avatar.position.y + 1.0 + Math.sin(pitch) * 0.6,
       avatar.position.z
     );
-    // inclinaison légère de la caméra selon le pitch
     camera.rotation.z = -pitch * 0.3;
   }
 
@@ -422,22 +418,18 @@
     dir.y = 0;
     dir.normalize();
     const up = new THREE.Vector3(0, 1, 0);
-    const right = new THREE.Vector3().crossVectors(up, dir).normalize();
+    const right = new THREE.Vector3().crossVectors(dir, up).normalize();
 
     const move = new THREE.Vector3();
-    if (keys['KeyZ'] || keys['ArrowUp']) move.add(dir);
+    if (keys['KeyW'] || keys['ArrowUp']) move.add(dir);
     if (keys['KeyS'] || keys['ArrowDown']) move.sub(dir);
     if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
     if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
-    // tactile mobile
-    if (touchYaw) {
-      // forward/back from vertical touch
-      move.add(dir.multiplyScalar(touchYaw * 0.8));
-      move.add(right.multiplyScalar(touchPitch * 0.8));
-    }
+    // joystick tactile
+    move.addScaledVector(dir, -stickY).addScaledVector(right, stickX);
 
     if (move.length() > 0) {
-      move.normalize().multiplyScalar(CFG.moveSpeed * (dt / 16));
+      move.clampLength(0, 1).multiplyScalar(CFG.moveSpeed * (dt / 16));
       avatar.position.add(move);
       clampAvatar();
       updateCamera();
@@ -459,7 +451,6 @@
     panelEl.classList.remove('hidden');
     panelEl.setAttribute('aria-hidden', 'false');
     if (btnWalk) btnWalk.style.display = 'none';
-    // verrouiller la souris pour éviter les clics intempestifs
     pointerLocked = false;
     document.exitPointerLock?.();
   }
@@ -473,15 +464,15 @@
   function onClick(e) {
     if (!camera || panelEl && !panelEl.classList.contains('hidden')) return;
     if (pointerLocked && !document.pointerLockElement) return;
-    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    if (document.pointerLockElement) pointer.set(0, 0); // souris verrouillée : centre
+    else {
+      const r = canvasEl.getBoundingClientRect();
+      pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    }
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(panels.filter(p => p.parent));
     if (hits.length > 0) {
       openPanel(hits[0].object);
-    } else if (!pointerLocked) {
-      // clic vide : verrouiller le pointeur pour regarder librement
-      requestPointerLock();
     }
   }
 
@@ -493,7 +484,6 @@
   function onPointerLockChange() {
     pointerLocked = !!document.pointerLockElement;
     canvasEl.classList.toggle('pointer-locked', pointerLocked);
-    if (!pointerLocked && panelEl && !panelEl.classList.contains('hidden')) closePanel();
   }
 
   document.addEventListener('pointerlockchange', onPointerLockChange);
@@ -501,11 +491,6 @@
     pointerLocked = false;
     canvasEl.classList.remove('pointer-locked');
   });
-
-  function onMouseDown(e) {
-    if (e.button !== 0) return;
-    if (!pointerLocked) requestPointerLock();
-  }
 
   function onMouseMove(e) {
     if (!avatar || !camera) return;
@@ -517,6 +502,9 @@
     }
   }
 
+  function onKeyDown(e) { keys[e.code] = true; }
+  function onKeyUp(e) { keys[e.code] = false; }
+
   function onEscKey(e) {
     if (e.key === 'Escape') {
       closePanel();
@@ -524,38 +512,37 @@
     }
   }
 
-  function onKeyDown(e) { keys[e.code] = true; }
-  function onKeyUp(e) { keys[e.code] = false; }
-
   /* --------------------------------- Tactile mobile ----------------------------- */
   function onTouchStart(e) {
-    if (e.touches.length !== 1) return;
-    pointerActive = true;
-    const t = e.touches[0];
-    touchAnchor.x = t.clientX;
-    touchAnchor.y = t.clientY;
-    touchYaw = 0;
-    touchPitch = 0;
-  }
-
-  function onTouchMove(e) {
-    if (!pointerActive || e.touches.length !== 1) return;
-    e.preventDefault();
-    const t = e.touches[0];
-    const dx = t.clientX - touchAnchor.x;
-    const dy = t.clientY - touchAnchor.y;
-    touchYaw = dy / 400;      // vertical = avancer/reculer
-    touchPitch = dx / 400;    // horizontal = strafe
-    // rotation de la vue par glissement horizontal quand on touche la moitié droite
-    if (t.clientX > window.innerWidth / 2) {
-      yaw -= dx * 0.002;
-      pitch -= dy * 0.0015;
-      pitch = clamp(pitch, CFG.camPitchMin, CFG.camPitchMax);
-      updateCamera();
+    for (const f of e.changedTouches) {
+      const p = { id: f.identifier, x: f.clientX, y: f.clientY };
+      if (f.clientX < window.innerWidth / 2) moveTouch ??= p; // moitié gauche : marcher
+      else lookTouch ??= p;                                   // moitié droite : regarder
     }
   }
 
-  function onTouchEnd() { pointerActive = false; touchYaw = 0; touchPitch = 0; }
+  function onTouchMove(e) {
+    e.preventDefault();
+    for (const f of e.changedTouches) {
+      if (f.identifier === moveTouch?.id) {
+        stickX = clamp((f.clientX - moveTouch.x) / 60, -1, 1);
+        stickY = clamp((f.clientY - moveTouch.y) / 60, -1, 1);
+      } else if (f.identifier === lookTouch?.id) {
+        yaw -= (f.clientX - lookTouch.x) * 0.006;
+        pitch = clamp(pitch - (f.clientY - lookTouch.y) * 0.004, CFG.camPitchMin, CFG.camPitchMax);
+        lookTouch.x = f.clientX;
+        lookTouch.y = f.clientY;
+        updateCamera();
+      }
+    }
+  }
+
+  function onTouchEnd(e) {
+    for (const f of e.changedTouches) {
+      if (f.identifier === moveTouch?.id) { moveTouch = null; stickX = stickY = 0; }
+      if (f.identifier === lookTouch?.id) lookTouch = null;
+    }
+  }
 
   /* --------------------------------- Boutons UI --------------------------------- */
   function onWalkClick() {
@@ -572,7 +559,7 @@
   }
 
   function onFullscreenClick() {
-    const el = wrapEl || canvasEl;
+    const el = canvasEl;
     if (!document.fullscreenElement) {
       el.requestFullscreen?.().catch(() => {});
     } else {
@@ -605,11 +592,10 @@
   /* --------------------------------- Nettoyage ---------------------------------- */
   function cleanup() {
     cancelAnimationFrame(animId);
-    window.removeEventListener('keydown', onKeyDown);
-    window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('mousedown', onMouseDown);
+    window.removeEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.removeEventListener('keyup', (e) => { keys[e.code] = false; });
     window.removeEventListener('mousemove', onMouseMove);
-    window.removeEventListener('click', onClick);
+    canvasEl.removeEventListener('click', onClick);
     window.removeEventListener('resize', onResize);
     window.removeEventListener('keydown', onEscKey);
     document.removeEventListener('pointerlockchange', onPointerLockChange);

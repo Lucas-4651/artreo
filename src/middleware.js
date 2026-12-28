@@ -114,10 +114,11 @@ const ensureCsrf = (req, res, next) => {
   next();
 };
 
-const csrfCheck = (req, res, next) => {
+// Seules ces routes passent par multer : leur jeton est vérifié APRÈS, par verifyCsrf.
+const UPLOAD_PATHS = /^\/(atelier\/oeuvres(\/\d+(\/images)?)?|moi\/profil)\/?$/i;
+
+const verifyCsrf = (req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-  // Les formulaires multipart sont vérifiés après multer (req.body pas encore lu).
-  if (req.is('multipart/form-data')) return next();
   const sent = req.body?._csrf || req.get('x-csrf-token') || '';
   const stored = req.cookies[CSRF_COOKIE] || '';
   if (!sent || !stored || !safeEqual(sent, stored)) {
@@ -127,6 +128,11 @@ const csrfCheck = (req, res, next) => {
     return res.redirect(req.get('referer') || '/');
   }
   next();
+};
+
+const csrfCheck = (req, res, next) => {
+  if (req.is('multipart/form-data') && UPLOAD_PATHS.test(req.path)) return next();
+  return verifyCsrf(req, res, next);
 };
 
 const flash = (req, res, next) => {
@@ -268,6 +274,7 @@ module.exports = {
   sessionUser,
   ensureCsrf,
   csrfCheck,
+  verifyCsrf,
   flash,
   locals,
   rateLimit,

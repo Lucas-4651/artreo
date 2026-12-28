@@ -52,7 +52,7 @@ const removeImage = (publicPath) => {
   if (!publicPath || !publicPath.startsWith('/uploads/')) return;
   const base = path.basename(publicPath);
   if (!/^[a-z0-9.\-]+$/i.test(base)) return;
-  const target = path.join(UPLOAD_DIR, base);
+  const target = path.resolve(UPLOAD_DIR, base);
   if (path.dirname(target) !== path.resolve(UPLOAD_DIR)) return;
   fs.rm(target, { force: true }, () => {});
 };

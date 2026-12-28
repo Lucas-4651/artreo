@@ -6,11 +6,11 @@ const { hashPassword, verifyPassword, createSession, destroySession, setSessionC
 const { validate } = require('../validate');
 const { rateLimit } = require('../middleware');
 const { t } = require('../i18n');
+const { safePath } = require('../util');
 
 const router = express.Router();
 
-const safeNext = (value) =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null;
+const safeNext = safePath;
 
 const homeFor = (role) => (role === 'admin' ? '/admin' : role === 'artist' ? '/atelier' : '/moi');
 

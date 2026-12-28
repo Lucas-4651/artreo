@@ -43,7 +43,7 @@ const insertUser = ({ name, email, role, status = 'active', city, bio, bio_mg, p
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ago(daysAgo)}, ${ago(daysAgo)})`,
     name,
     email,
-    hashPassword(PASSWORD),
+    hashPassword((role === 'admin' && process.env.ADMIN_PASSWORD) || PASSWORD),
     role,
     status,
     city || null,

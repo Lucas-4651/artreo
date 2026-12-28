@@ -138,6 +138,9 @@ const safeEqual = (a = '', b = '') => {
   return crypto.timingSafeEqual(ba, bb);
 };
 
+// Chemin local uniquement : refuse « //site », « /\site » et les URL complètes.
+const safePath = (v) => (typeof v === 'string' && /^\/(?![\/\\])[^\\\x00-\x1f]*$/.test(v) ? v : null);
+
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 module.exports = {
@@ -158,4 +161,5 @@ module.exports = {
   parseCookies,
   safeEqual,
   hashToken,
+  safePath,
 };

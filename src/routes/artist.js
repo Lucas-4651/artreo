@@ -5,8 +5,8 @@ const { q } = require('../db');
 const data = require('../data');
 const { validate } = require('../validate');
 const { upload, saveImage, removeImage } = require('../upload');
-const { requireRole, csrfCheck } = require('../middleware');
-const { uniqueSlug, slugify } = require('../util');
+const { requireRole, verifyCsrf } = require('../middleware');
+const { uniqueSlug, slugify, safePath } = require('../util');
 const { t } = require('../i18n');
 
 const router = express.Router();
@@ -119,7 +119,7 @@ router.post(
     { name: 'cover', maxCount: 1 },
     { name: 'images', maxCount: 8 },
   ]),
-  csrfCheck,
+  verifyCsrf,
   (req, res) => {
     const { values, errors, ok } = workFields(req.body, req.lang);
     if (!ok) {
@@ -201,7 +201,7 @@ router.post(
     { name: 'cover', maxCount: 1 },
     { name: 'images', maxCount: 8 },
   ]),
-  csrfCheck,
+  verifyCsrf,
   (req, res, next) => {
     const work = ownWork(req);
     if (!work) return next();
@@ -279,7 +279,7 @@ router.post('/atelier/oeuvres/:id/statut', (req, res, next) => {
   const nextStatus = action === 'publish' ? 'published' : action === 'archive' ? 'archived' : 'draft';
   q.run("UPDATE artworks SET status = ?, updated_at = datetime('now') WHERE id = ?", nextStatus, work.id);
   res.flash(action === 'publish' ? 'flash.published' : action === 'archive' ? 'flash.updated' : 'flash.unpublished');
-  res.redirect(req.body.return_to || '/atelier/oeuvres');
+  res.redirect(safePath(req.body.return_to) || '/atelier/oeuvres');
 });
 
 router.post('/atelier/oeuvres/:id/supprimer', (req, res, next) => {
@@ -292,7 +292,7 @@ router.post('/atelier/oeuvres/:id/supprimer', (req, res, next) => {
   res.redirect('/atelier/oeuvres');
 });
 
-router.post('/atelier/oeuvres/:id/images', upload.array('images', 8), csrfCheck, (req, res, next) => {
+router.post('/atelier/oeuvres/:id/images', upload.array('images', 8), verifyCsrf, (req, res, next) => {
   const work = ownWork(req);
   if (!work) return next();
   const files = req.files || [];

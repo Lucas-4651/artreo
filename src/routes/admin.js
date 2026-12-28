@@ -5,9 +5,9 @@ const { q } = require('../db');
 const data = require('../data');
 const { validate } = require('../validate');
 const { requireRole, rateLimit } = require('../middleware');
-const { hashPassword } = require('../auth');
+const { hashPassword, destroyUserSessions } = require('../auth');
 const { removeImage } = require('../upload');
-const { slugify, uniqueSlug } = require('../util');
+const { slugify, uniqueSlug, safePath } = require('../util');
 const { t } = require('../i18n');
 
 const router = express.Router();
@@ -139,7 +139,7 @@ router.post('/admin/utilisateurs/:id', (req, res, next) => {
     status: [['in', ['active', 'suspended']]],
     city: [['max', 80]],
     bio: [['max', 1200]],
-    password: [['max', 200]],
+    password: [['min', 8], ['max', 200]],
   }, req.lang);
 
   if (!ok) {
@@ -175,7 +175,8 @@ router.post('/admin/utilisateurs/:id', (req, res, next) => {
     values.status = 'active';
   }
 
-  if (values.password && values.password.length >= 8) {
+  if (values.password) {
+    destroyUserSessions(user.id, req.sessionToken); // déconnecte partout
     q.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(values.password), user.id);
   }
 
@@ -260,7 +261,7 @@ router.post('/admin/oeuvres/:id/statut', (req, res) => {
   const status = ['draft', 'published', 'archived'].includes(req.body.status) ? req.body.status : 'draft';
   q.run("UPDATE artworks SET status = ?, updated_at = datetime('now') WHERE id = ?", status, work.id);
   res.flash(status === 'published' ? 'flash.published' : 'flash.updated');
-  res.redirect(req.body.return_to || '/admin/oeuvres');
+  res.redirect(safePath(req.body.return_to) || '/admin/oeuvres');
 });
 
 router.post('/admin/oeuvres/:id/une', (req, res) => {
@@ -272,7 +273,7 @@ router.post('/admin/oeuvres/:id/une', (req, res) => {
   const next = work.featured ? 0 : 1;
   q.run('UPDATE artworks SET featured = ? WHERE id = ?', next, work.id);
   res.flash(next ? 'flash.featured' : 'flash.unfeatured');
-  res.redirect(req.body.return_to || '/admin/oeuvres');
+  res.redirect(safePath(req.body.return_to) || '/admin/oeuvres');
 });
 
 router.post('/admin/oeuvres/:id/supprimer', (req, res) => {
@@ -390,7 +391,7 @@ router.post('/admin/commentaires/:id/statut', (req, res) => {
   const next = comment.status === 'visible' ? 'hidden' : 'visible';
   q.run('UPDATE comments SET status = ? WHERE id = ?', next, comment.id);
   res.flash(next === 'visible' ? 'flash.visible' : 'flash.hidden');
-  res.redirect(req.body.return_to || '/admin/commentaires');
+  res.redirect(safePath(req.body.return_to) || '/admin/commentaires');
 });
 
 router.post('/admin/commentaires/:id/supprimer', (req, res) => {

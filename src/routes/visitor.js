@@ -5,9 +5,10 @@ const { q } = require('../db');
 const data = require('../data');
 const { validate } = require('../validate');
 const { upload, saveImage, removeImage } = require('../upload');
-const { requireAuth, rateLimit, csrfCheck } = require('../middleware');
+const { requireAuth, rateLimit, verifyCsrf } = require('../middleware');
 const { hashPassword, verifyPassword, destroyUserSessions, clearSessionCookie } = require('../auth');
 const { t } = require('../i18n');
+const { safePath } = require('../util');
 
 const router = express.Router();
 router.use(['/moi', '/commentaires', '/messages'], requireAuth);
@@ -56,7 +57,7 @@ router.post(
     { name: 'avatar', maxCount: 1 },
     { name: 'cover', maxCount: 1 },
   ]),
-  csrfCheck,
+  verifyCsrf,
   (req, res) => {
     const { values, errors, ok } = validate(req.body, {
       name: ['required', ['min', 2], ['max', 80]],
@@ -130,8 +131,8 @@ router.post(
 
 router.post('/moi/mot-de-passe', rateLimit({ name: 'pwd', windowMs: 10 * 60_000, max: 8 }), (req, res) => {
   const current = String(req.body.current || '');
-  const next = String(req.body.password || '');
-  const confirm = String(req.body.confirm || '');
+  const next = String(req.body.password || '').trim(); // la connexion fait aussi trim
+  const confirm = String(req.body.confirm || '').trim();
   const row = q.get('SELECT password_hash FROM users WHERE id = ?', req.user.id);
 
   if (!verifyPassword(current, row.password_hash)) {
@@ -163,6 +164,14 @@ router.post('/moi/supprimer', rateLimit({ name: 'delete-account', windowMs: 10 *
     res.flash('flash.adminProtected', {}, 'error');
     return res.redirect('/moi/profil');
   }
+  // Sinon les images restent accessibles après la suppression du compte.
+  q.all(
+    'SELECT cover AS path FROM artworks WHERE artist_id = ? UNION SELECT i.path FROM artwork_images i JOIN artworks a ON a.id = i.artwork_id WHERE a.artist_id = ?',
+    req.user.id,
+    req.user.id,
+  ).forEach((row) => removeImage(row.path));
+  removeImage(req.user.avatar);
+  removeImage(req.user.cover);
   q.run('DELETE FROM users WHERE id = ?', req.user.id);
   clearSessionCookie(req, res);
   res.flash('flash.accountDeleted');
@@ -307,7 +316,7 @@ router.post('/messages', rateLimit({ name: 'message', windowMs: 60_000, max: 5 }
   const subject = String(req.body.subject || '').trim().slice(0, 140);
   const recipient = Number.isInteger(to) ? data.userById(to) : null;
 
-  const redirectBack = req.body.return_to && String(req.body.return_to).startsWith('/') ? req.body.return_to : '/messages';
+  const redirectBack = safePath(req.body.return_to) || '/messages';
 
   if (!recipient || recipient.status !== 'active' || recipient.id === req.user.id) {
     res.flash('err.notFound', {}, 'error');
