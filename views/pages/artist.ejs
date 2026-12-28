@@ -24,11 +24,11 @@
     </div>
     <div class="wrap">
       <div class="-mt-12 flex flex-wrap items-end justify-between gap-5 sm:-mt-16">
-        <div class="flex items-end gap-4">
+        <div class="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-end sm:gap-4">
           <img class="avatar avatar--xl ring-4 ring-paper" src="/avatar/<%= artist.id %>" alt="" width="132" height="132">
-          <div class="pb-1">
+          <div class="min-w-0 pb-1">
             <p class="eyebrow"><%= t('nav.artists') %></p>
-            <h1 class="mt-1 font-display text-[clamp(2rem,7vw,3.6rem)] leading-[0.94] tracking-[-0.035em]"><%= artist.name %></h1>
+            <h1 class="mt-1 break-words font-display text-[clamp(2rem,7vw,3.6rem)] leading-[0.94] tracking-[-0.035em]"><%= artist.name %></h1>
             <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
               <span class="inline-flex items-center gap-1.5"><%- icon('mapPin', 'w-3.5 h-3.5') %> <%= artist.city || 'Madagascar' %></span>
               <span class="inline-flex items-center gap-1.5"><%- icon('clock', 'w-3.5 h-3.5') %> <%= t('artist.since', { date: since }) %></span>

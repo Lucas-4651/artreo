@@ -11,7 +11,7 @@
         <span>Art<span class="brand-apos">’</span>reo</span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-7" aria-label="<%= t('nav.menu') %>">
+      <nav class="hidden lg:flex items-center gap-7" aria-label="<%= t('nav.menu') %>">
         <a class="nav-link" href="/" <%= active('/') ? 'aria-current="page"' : '' %>><%= t('nav.home') %></a>
         <a class="nav-link" href="/oeuvres" <%= active('/oeuvres') ? 'aria-current="page"' : '' %>><%= t('nav.works') %></a>
         <a class="nav-link" href="/artistes" <%= active('/artistes') ? 'aria-current="page"' : '' %>><%= t('nav.artists') %></a>
@@ -31,13 +31,13 @@
         </form>
 
         <% if (user) { %>
-          <a class="hidden md:inline-flex items-center gap-2" href="<%= user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/atelier' : '/moi' %>">
+          <a class="hidden lg:inline-flex items-center gap-2" href="<%= user.role === 'admin' ? '/admin' : user.role === 'artist' ? '/atelier' : '/moi' %>">
             <img class="avatar avatar--sm" src="/avatar/<%= user.id %>" alt="" width="30" height="30" loading="lazy">
             <span class="text-[0.625rem] font-semibold uppercase tracking-label"><%= t('nav.account') %></span>
           </a>
         <% } else { %>
-          <a class="btn btn--ghost btn--sm hidden md:inline-flex" href="/connexion"><%= t('nav.login') %></a>
-          <a class="btn btn--primary btn--sm hidden md:inline-flex" href="/rejoindre"><%= t('nav.register') %></a>
+          <a class="btn btn--ghost btn--sm hidden lg:inline-flex" href="/connexion"><%= t('nav.login') %></a>
+          <a class="btn btn--primary btn--sm hidden lg:inline-flex" href="/rejoindre"><%= t('nav.register') %></a>
         <% } %>
       </div>
     </div>

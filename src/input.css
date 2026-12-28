@@ -1,6 +1,5 @@
 @tailwind base;
 @tailwind components;
-@tailwind utilities;
 
 /* ============================================================
    Art'reo — Lamba & Terre
@@ -54,6 +53,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    overflow-wrap: break-word;
   }
 
   body::after {
@@ -108,7 +108,7 @@
     color: inherit;
   }
 
-  @media (max-width: 899px) {
+  @media (max-width: 1023px) {
     body {
       padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
     }
@@ -728,7 +728,7 @@
   background: var(--terracotta);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .bottom-nav {
     display: none;
   }
@@ -1664,7 +1664,7 @@
   transition: transform 0.45s var(--ease-out), opacity 0.3s ease, visibility 0s;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .install-banner {
     left: auto;
     right: 1.5rem;
@@ -1982,3 +1982,7 @@ body.musee-active footer {
     display: none;
   }
 }
+
+/* Les utilitaires Tailwind passent en dernier pour toujours gagner
+   face aux composants (.btn, .chip, etc.) : .hidden doit masquer un bouton. */
+@tailwind utilities;
